@@ -314,8 +314,14 @@ describe('index.rulebook', () => {
             printing(await oxlintConfigAt(silent)),
         ];
 
+        const patterned = workspace({
+            'package.json': manifest,
+            'studio.config.ts':
+                "export default { kind: 'cli', platform: 'bun', typescript: { commands: { '**/*.ts': 'all', 'src/*.bin.ts': 'star', 'src/[a].ts': 'class', 'src/{a,b}.ts': 'braces', 'src/a?.ts': 'mark', '!src/a.ts': 'negation' } } };\n",
+        });
 
-        // Then - the one override that lets a module print names the declared path, and no glob of a name does
+        // Then - the one override that lets a module print names the declared path, no glob of a name does, and a key written as a pattern switches no rule off
+        expect(printing(await oxlintConfigAt(patterned))).toStrictEqual([]);
         expect([declared, undeclared]).toStrictEqual([
             [
                 {

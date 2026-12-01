@@ -6,6 +6,16 @@ export const COMMAND_ENTRY_RULES: Readonly<Record<string, 'off'>> = Object.freez
     'unicorn/no-process-exit': 'off',
 });
 
-// invariant: a command is an entry by its declaration, a path of `typescript.commands` written with its reason; a name alone declares nothing.
-export const commandEntriesOf = (section: Readonly<Record<string, unknown>>): string[] =>
+// outside: oxlint and knip read a key handed to them as a glob, so `**/*.ts` would name every module of the unit.
+const PATTERN = /[*?[\]{}!]/u;
+
+const declaredOf = (section: Readonly<Record<string, unknown>>): string[] =>
     Object.keys(stringRecordOf(section.commands));
+
+// invariant: a command is an entry by its declaration, the path of one module of `typescript.commands` written with its reason; a name alone declares nothing, and neither does a key written as a pattern.
+export const commandEntriesOf = (section: Readonly<Record<string, unknown>>): string[] =>
+    declaredOf(section).filter((key) => !PATTERN.test(key));
+
+/** The keys of `typescript.commands` written as a pattern, which declare no command and are refused. */
+export const commandPatternsOf = (section: Readonly<Record<string, unknown>>): string[] =>
+    declaredOf(section).filter((key) => PATTERN.test(key));

@@ -1,17 +1,22 @@
 import { basename } from 'node:path';
 
 import type { Finding } from '../../kit/checker/pass.js';
-import { commandEntriesOf } from '../../kit/project/command-entries.js';
+import { commandEntriesOf, commandPatternsOf } from '../../kit/project/command-entries.js';
 import { importersOf } from '../../kit/project/importers.js';
 import type { Resolved } from '../../kit/project/preset.js';
 import { SETTINGS_FILE } from '../../kit/project/studio-config.js';
 import { namesFinding } from './names.lessons.js';
 
-export type DeclaredCommands = { cli: boolean; paths: readonly string[] };
+export type DeclaredCommands = {
+    cli: boolean;
+    paths: readonly string[];
+    patterns: readonly string[];
+};
 
 export const declaredCommandsOf = ({ declaration, sections }: Resolved): DeclaredCommands => ({
     cli: declaration?.kind === 'cli',
     paths: commandEntriesOf(sections.typescript ?? {}),
+    patterns: commandPatternsOf(sections.typescript ?? {}),
 });
 
 const ENTRY_SUFFIX = '.bin.ts';
@@ -62,12 +67,11 @@ export function commandEntriesFindings(
         prefix,
     }: { commands: DeclaredCommands; files: readonly string[]; prefix: string },
 ): Finding[] {
-    if (commands.paths.length === 0) {
+    const settings = `${prefix}${SETTINGS_FILE}`;
+    if ([...commands.paths, ...commands.patterns].length === 0) {
         return [];
     }
     if (!commands.cli) {
-        const settings = `${prefix}${SETTINGS_FILE}`;
-
         return [
             commandFinding(settings, {
                 fix: "declare the unit `kind: 'cli'`, or delete `typescript.commands`",
@@ -78,9 +82,17 @@ export function commandEntriesFindings(
     const tracked = new Set(files);
     const importers = importersOf(unit, files);
 
-    return commands.paths.flatMap((command) => {
-        const [reader] = importers.get(command)?.keys() ?? [];
+    return [
+        ...commands.patterns.map((pattern) =>
+            commandFinding(settings, {
+                fix: 'name each entry by its own path, one key a command',
+                found: `\`${settings}\` declares \`${pattern}\` in \`typescript.commands\`, which is a pattern and the path of no module`,
+            }),
+        ),
+        ...commands.paths.flatMap((command) => {
+            const [reader] = importers.get(command)?.keys() ?? [];
 
-        return entryFindings(command, { held: tracked.has(command), prefix, reader });
-    });
+            return entryFindings(command, { held: tracked.has(command), prefix, reader });
+        }),
+    ];
 }
