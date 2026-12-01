@@ -248,6 +248,54 @@ describe('index.rulebook', () => {
         ]);
     });
 
+    test('oxlintConfigAt — a member’s overrides end where the folder of a member it holds begins, whether that one is configured or not, and a member holding none excludes nothing', async () => {
+        // Given - a member holding a configured member and one with no settings, its preset overriding a rule except in a generated folder, and a member that holds none
+        const root = workspace({
+            'apps/web/package.json': '{ "name": "web", "private": true }\n',
+            'apps/web/studio.config.ts': "export default { kind: 'website', platform: 'react' };\n",
+            'core/extension/package/package.json': '{ "name": "extension", "private": true }\n',
+            'core/extension/package/studio.config.ts':
+                "export default { kind: 'library', platform: 'node' };\n",
+            'core/package.json': '{ "name": "core", "private": true }\n',
+            'core/spec/package.json': '{ "name": "spec", "private": true }\n',
+            'core/studio.config.ts':
+                "export default { kind: 'library', platform: 'bun', presets: [{ name: 'gen', package: 'gen', oxlint: { overrides: [{ files: ['src/**'], excludeFiles: ['src/generated/**'], rules: { 'no-console': 'off' } }] } }] };\n",
+            'package.json':
+                '{ "name": "ws", "private": true, "workspaces": ["apps/*", "core", "core/extension/package", "core/spec"] }\n',
+        });
+
+        // When - the workspace config is built
+        const config = await oxlintConfigAt(root);
+        const overrides = config.overrides ?? [];
+        const base = baseOverrideIn(config);
+        const scoped = overrides.find(({ files }) => files.includes('core/src/**'));
+        const held = ['core/extension/package/**', 'core/spec/**'];
+
+        // Then - every override of the outer member leaves both folders out, after what it excluded itself; the inner member's own follows the outer's, and the members holding none exclude nothing
+        expect({
+            base: base('core')?.excludeFiles,
+            inner: Object.keys(base('core/extension/package') ?? {}).includes('excludeFiles'),
+            order:
+                overrides.findIndex(({ files }) => files[0] === 'core/**') <
+                overrides.findIndex(({ files }) => files[0] === 'core/extension/package/**'),
+            reaching: overrides.filter(
+                ({ excludeFiles, files }) =>
+                    files.some((glob) => glob.startsWith('core/')) &&
+                    !files.some((glob) => glob.startsWith('core/extension/package/')) &&
+                    !held.every((folder) => (excludeFiles ?? []).includes(folder)),
+            ),
+            scoped: scoped?.excludeFiles,
+            web: Object.keys(base('apps/web') ?? {}).includes('excludeFiles'),
+        }).toStrictEqual({
+            base: held,
+            inner: false,
+            order: true,
+            reaching: [],
+            scoped: ['core/src/generated/**', ...held],
+            web: false,
+        });
+    });
+
     test('oxlintConfigAt — a cli’s declared commands alone write to the terminal and exit, by their path, and a name declares none', async () => {
         // Given - a cli declaring one command, and the same cli declaring none
         const manifest = '{ "name": "tool", "private": true }\n';
@@ -265,6 +313,7 @@ describe('index.rulebook', () => {
             printing(await oxlintConfigAt(declaring)),
             printing(await oxlintConfigAt(silent)),
         ];
+
 
         // Then - the one override that lets a module print names the declared path, and no glob of a name does
         expect([declared, undeclared]).toStrictEqual([

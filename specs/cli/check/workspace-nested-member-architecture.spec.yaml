@@ -1,0 +1,16 @@
+description: holds a member to its own layer map up to the folder of a member it holds
+fixture: ./__fixtures__/workspace/nested-member/
+env: TYPESCRIPT_CHECK_PASSES=architecture
+runs:
+    - command: check
+      exit: 0
+      stdout: |4
+           START  Running quality checks
+
+           RUN  Architecture (layer map)
+
+          ✓ Passed ({{duration}})
+
+           END  Finalizing quality checks
+
+          ✓ All checks passed
