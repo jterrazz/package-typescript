@@ -98,6 +98,8 @@ A monorepo is the repository's shape, never a kind ([ADR-024](../decisions/024-a
 
 The root's `oxlint.config.ts` lints each member by the platform that member declares, the member's own profile and presets scoped to its folder, so one config serves a React website and a Node api side by side. A member keeps no `oxlint.config.ts` or `oxfmt.config.ts` of its own (a nested one would replace the root's in its subtree), and keeps its own `tsconfig.json`, derived from its platform.
 
+A member may sit inside another member's folder, where the workspace lists both (`core` and `core/extension/package`). A member's files end where the folder of a member it holds begins: the inner member is judged by its own kind, platform and presets, and the outer member's lint overrides, layer map, names, unused-code report and mutation ranges stop at that folder.
+
 A monorepo's own suite (the tests of the whole repository, owned by no member) is the member at `specs/`, and it is the one member that declares no kind: `defineConfig({ platform: 'node', presets: [...] })`, on `node` or `bun`, its manifest `private`. It is no product, so no kind's standard applies to it; its platform derives its `tsconfig.json` and its profile, and its presets the rest. A declaration with a platform and no kind anywhere else is `config/project-declared`.
 
 ## Presets

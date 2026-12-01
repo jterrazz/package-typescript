@@ -1,0 +1,9 @@
+{
+    "name": "fixture-workspace-nested-member",
+    "private": true,
+    "type": "module",
+    "workspaces": [
+        "core",
+        "core/extension/package"
+    ]
+}

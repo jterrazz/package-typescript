@@ -40,6 +40,21 @@ describe('members', () => {
         ]);
     });
 
+    test('memberRuns — hands a range to the deepest member holding it, a member’s files ending where a member it holds begins', () => {
+        // Given - a member holding a member, and a range in each
+        const runs = memberRuns(['core', 'core/extension/package'], {
+            cold: false,
+            ranges: ['core/kernel/a.ts:1-3', 'core/extension/package/src/b.ts'],
+            since: undefined,
+        });
+
+        // Then - the outer member measures its own range alone, and the inner one its own, named from its folder
+        expect(runs).toStrictEqual([
+            { args: ['--mutate', 'kernel/a.ts:1-3'], member: 'core' },
+            { args: ['--mutate', 'src/b.ts'], member: 'core/extension/package' },
+        ]);
+    });
+
     test('memberRuns — hands a cold start to every member, after the commit', () => {
         // Given - one member, measured cold since a commit
         const runs = memberRuns(['apps/api'], { cold: true, ranges: undefined, since: 'main' });

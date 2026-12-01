@@ -6,7 +6,7 @@ import { objectOf, parsedObject, stringRecordOf, stringsOf } from '../../kit/pro
 import type { JsonObject } from '../../kit/project/json.js';
 import type { Resolution } from '../../kit/project/preset.js';
 import { SETTINGS_FILE } from '../../kit/project/studio-config.js';
-import { workspaceMembers } from '../../kit/project/workspace-members.js';
+import { memberOwning, workspaceMembers } from '../../kit/project/workspace-members.js';
 import { declaredCommandsOf } from './names.commands.js';
 import { declaredNamesFindings, declaredNamesRules } from './names.declared.js';
 import { entryGrammarOf } from './names.entries.js';
@@ -160,8 +160,7 @@ async function spinesOf(
 ): Promise<Finding[]> {
     const { root } = context;
     const members = workspaceMembers(root);
-    const memberOf = (file: string): string | undefined =>
-        members.find((member) => file.startsWith(`${member}/`));
+    const memberOf = (file: string): string | undefined => memberOwning(members, file);
     const memberSettings = await Promise.all(
         members.map(async (member) => settingsOf(await context.config(join(root, member)))),
     );
@@ -174,7 +173,7 @@ async function spinesOf(
         ...members.flatMap((member, index) =>
             spineOf(context, join(root, member), {
                 files: files
-                    .filter((file) => file.startsWith(`${member}/`))
+                    .filter((file) => memberOf(file) === member)
                     .map((file) => file.slice(member.length + 1)),
                 prefix: `${member}/`,
                 settings: memberSettings[index] ?? settings,

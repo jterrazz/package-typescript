@@ -1,0 +1,16 @@
+description: reads a member held inside another as a workspace of its own, never as files of the outer one
+fixture: ./__fixtures__/workspace/nested-member/
+env: TYPESCRIPT_CHECK_PASSES=knip
+runs:
+    - command: check
+      exit: 0
+      stdout: |4
+           START  Running quality checks
+
+           RUN  Knip (unused code)
+
+          ✓ Passed ({{duration}})
+
+           END  Finalizing quality checks
+
+          ✓ All checks passed

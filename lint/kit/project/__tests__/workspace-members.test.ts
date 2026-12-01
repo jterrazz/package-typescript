@@ -4,7 +4,14 @@ import { dirname, join } from 'node:path';
 import { describe, expect, onTestFinished, test } from 'vitest';
 
 import { MEMBER_DEPTH } from '../manifest.js';
-import { isMonorepoRoot, pnpmWorkspacePatterns, workspaceMembers } from '../workspace-members.js';
+import {
+    isMonorepoRoot,
+    memberOwning,
+    membersHeldBy,
+    membersInside,
+    pnpmWorkspacePatterns,
+    workspaceMembers,
+} from '../workspace-members.js';
 
 function tree(files: Readonly<Record<string, string>>): string {
     const root = mkdtempSync(join(tmpdir(), 'workspace-members-'));
@@ -151,7 +158,7 @@ describe('workspaceMembers', () => {
         expect(workspaceMembers(root)).toStrictEqual(['a/b', 'apps/one', 'libs/v1.0', 'tools/c++']);
     });
 
-    test('walks past a folder with no manifest to the members beneath it, and stops at a member', () => {
+    test('walks past a folder with no manifest to the members beneath it, and into a member to the members it holds', () => {
         // Given - a double-star glob, a plain folder holding a member, and a member holding a member
         const root = tree({
             'group/inner/package.json': PACKAGE,
@@ -159,8 +166,71 @@ describe('workspaceMembers', () => {
             'package.json': workspaces('**'),
         });
 
-        // Then - the inner member is found by walking past `group/`, and its own nested manifest is not a member of the workspace
-        expect(workspaceMembers(root)).toStrictEqual(['group/inner']);
+        // Then - the inner member is found by walking past `group/`, and the member its folder holds is a member of the workspace too, listed after it
+        expect(workspaceMembers(root)).toStrictEqual(['group/inner', 'group/inner/nested']);
+    });
+
+    test('lists a member a glob names inside another member, and no folder of a member that no glob names', () => {
+        // Given - two members named one by one, the second inside the first, and a manifest of a fixture beside it that no glob names
+        const root = tree({
+            'core/extension/package/package.json': PACKAGE,
+            'core/fixtures/sample/package.json': PACKAGE,
+            'core/package.json': PACKAGE,
+            'package.json': workspaces('core', 'core/extension/package'),
+        });
+
+        // Then - both members, and the fixture is no member
+        expect(workspaceMembers(root)).toStrictEqual(['core', 'core/extension/package']);
+    });
+
+    test('memberOwning — a path belongs to the deepest member holding it, a member’s files ending where a member it holds begins', () => {
+        // Given - a member, a member inside it, and a sibling whose name opens like the first
+        const members = ['core', 'core/extension/package', 'core-kit'];
+
+        // Then - the inner member owns what its folder holds, the outer one the rest of its folder, the sibling its own, and the root what no member holds
+        expect(memberOwning(members, 'core/extension/package/src/index.ts')).toBe(
+            'core/extension/package',
+        );
+        expect(memberOwning(members, 'core/extension/page.ts')).toBe('core');
+        expect(memberOwning(members, 'core-kit/src/index.ts')).toBe('core-kit');
+        expect(memberOwning(members, 'core.ts')).toBeUndefined();
+    });
+
+    test('membersInside — the members a member’s folder holds, named from it, and none of a sibling whose name opens like it', () => {
+        // Given - a member holding two members at two depths, and a sibling whose name opens like it
+        const members = ['core', 'core-kit', 'core/extension/package', 'core/spec'];
+
+        // Then - the two it holds, named from its folder; a member holds neither itself nor a sibling
+        expect(membersInside(members, 'core')).toStrictEqual(['extension/package', 'spec']);
+        expect(membersInside(members, 'core-kit')).toStrictEqual([]);
+    });
+
+    test('membersHeldBy — a workspace root holds its members, a member the ones its workspace lists inside it, and a folder of no workspace none', () => {
+        // Given - a workspace with a member inside a member and a member holding none, and a folder that is in no workspace
+        const root = tree({
+            'apps/web/kit/package.json': PACKAGE,
+            'apps/web/package.json': PACKAGE,
+            'core/extension/package/package.json': PACKAGE,
+            'core/package.json': PACKAGE,
+            'core/src/kernel/name.ts': '',
+            'package.json': workspaces('core', 'core/extension/package', 'apps/*', 'apps/web/kit'),
+        });
+        const alone = tree({ 'package.json': PACKAGE });
+
+        // Then - the root's whole list; for a member what sits inside it, named from it, whether its folder is one level under the root or two; nothing for a member holding none, for a folder of a member that is no member, or outside a workspace
+        expect(membersHeldBy(root)).toStrictEqual([
+            'apps/web',
+            'apps/web/kit',
+            'core',
+            'core/extension/package',
+        ]);
+        expect([
+            membersHeldBy(join(root, 'core')),
+            membersHeldBy(join(root, 'apps/web')),
+            membersHeldBy(join(root, 'core/extension/package')),
+        ]).toStrictEqual([['extension/package'], ['kit'], []]);
+        expect(membersHeldBy(join(root, 'core/src'))).toStrictEqual([]);
+        expect(membersHeldBy(alone)).toStrictEqual([]);
     });
 
     test('leaves out dot folders, dist, node_modules and files, and reads down to MEMBER_DEPTH folders and no further', () => {

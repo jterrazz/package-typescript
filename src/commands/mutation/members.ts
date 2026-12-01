@@ -1,3 +1,5 @@
+import { memberOwning } from '../../../lint/kit/project/workspace-members.js';
+
 export type MemberRun = { args: string[]; member: string };
 
 /** Each member a run measures, and the command line it is measured with: the root's `--since`, `--cold` and `--report`, and the `--mutate` ranges that sit in it, named from its folder. A member no range names is not run. */
@@ -27,7 +29,7 @@ export function memberRuns(
         }
         const prefix = `${member}/`;
         const own = ranges
-            .filter((range) => range.startsWith(prefix))
+            .filter((range) => memberOwning(members, range) === member)
             .map((range) => range.slice(prefix.length));
 
         return own.length === 0

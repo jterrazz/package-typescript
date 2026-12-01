@@ -17,7 +17,11 @@ import type { Preset, Resolution } from './kit/project/preset.js';
 import type { Platform } from './kit/project/project-kind.js';
 import { projectOxlintOf } from './kit/project/project-oxlint.js';
 import { readConfig, SETTINGS_FILE } from './kit/project/studio-config.js';
-import { isMonorepoRoot, workspaceMembers } from './kit/project/workspace-members.js';
+import {
+    isMonorepoRoot,
+    membersInside,
+    workspaceMembers,
+} from './kit/project/workspace-members.js';
 
 const PLUGIN_PATHS: Readonly<Record<string, string>> = Object.freeze({
     'jterrazz-typescript': createRequire(import.meta.url).resolve('#plugin'),
@@ -130,6 +134,13 @@ function memberScoped(member: string, root: OxlintConfig, own: OxlintConfig): Ox
     ];
 }
 
+// invariant: a member's files end where the folder of a member it holds begins, so no override of the member reaches into one.
+function outsideOf(held: readonly string[], override: OxlintOverride): OxlintOverride {
+    return held.length === 0
+        ? override
+        : { ...override, excludeFiles: [...(override.excludeFiles ?? []), ...held] };
+}
+
 const RESOLVED_BY_TSCONFIG = 'import/extensions';
 
 // invariant: each folder `typescript.platforms` names is linted by its own platform's profile, the unit's presets and own rules on top.
@@ -173,18 +184,20 @@ export async function oxlintConfigAt(unit: string): Promise<OxlintConfig> {
         resolution,
         oxlintConfigOf(resolution, { withOverrides: false }),
     );
-    const members = workspaceMembers(unit).filter((member) =>
-        existsSync(join(unit, member, SETTINGS_FILE)),
-    );
+    const listed = workspaceMembers(unit);
+    const members = listed.filter((member) => existsSync(join(unit, member, SETTINGS_FILE)));
     const scoped = await Promise.all(
         members.map(async (member) => {
             const read = await readConfig(join(unit, member), basePresetsOf);
             const own = withFolderPlatforms(read, oxlintConfigOf(read));
+            const held = membersInside(listed, member).map((inner) => `${member}/${inner}/**`);
 
             return {
                 // Stryker disable next-line ArrayDeclaration: the config a member's folder merges always carries its ignore patterns; the fallback satisfies the optional type
                 ignores: within(member, own.ignorePatterns ?? []),
-                overrides: memberScoped(member, root, own),
+                overrides: memberScoped(member, root, own).map((override) =>
+                    outsideOf(held, override),
+                ),
             };
         }),
     );
