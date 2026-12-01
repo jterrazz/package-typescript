@@ -33,6 +33,20 @@ describe('commands', () => {
         `);
     });
 
+    test('refuses a command declared by a pattern, which is the path of no module, beside one declared by its path', async () => {
+        // Given - a cli declaring every module a command by one glob, and one entry by its path
+        const result = await lint.fixture(directory('./__fixtures__/commands-by-pattern/')).run();
+
+        // Then - the pattern is refused, in the settings file, and the entry named by its path passes
+        expect(result.report).toMatch(`
+            studio.config.ts:1:1  names(command-is-an-entry)
+                found: \`studio.config.ts\` declares \`**/*.ts\` in \`typescript.commands\`, which is a pattern and the path of no module
+                why: A command a cli declares in typescript.commands is a module of the unit named <command>.bin.ts, which no module imports.
+                fix: name each entry by its own path, one key a command
+                read: docs/reference/quality-checks.md#the-entry-grammar
+        `);
+    });
+
     test('refuses a command declared by a unit that is no cli', async () => {
         // Given - a library declaring one of its modules a command
         const result = await lint.fixture(directory('./__fixtures__/commands-off-a-cli/')).run();
