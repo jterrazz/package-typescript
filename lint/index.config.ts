@@ -31,6 +31,8 @@ type Reasoned = Readonly<Record<string, string>>;
 /** The `typescript` section of `studio.config.ts`: every setting the toolchain's tools read, each with its reason. */
 export type TypescriptSettings = {
     architecture?: ArchitectureSettings;
+    /** The entries of the commands a `cli` builds, each `<command>.bin.ts` path mapped to what the command is: the one module that writes to its terminal and exits the process, which nothing imports. */
+    commands?: Reasoned;
     /** What knip cannot trace, each path or name mapped to the reason it is named. */
     knip?: {
         entry?: Reasoned;

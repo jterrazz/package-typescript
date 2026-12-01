@@ -22,6 +22,7 @@ import NODE from '../../../src/standard/platforms/node.js';
 import REACT from '../../../src/standard/platforms/react.js';
 import STANDARD from '../../../src/standard/standard.js';
 import type { Standard } from '../../index.config.js';
+import { commandEntriesOf } from '../../kit/project/command-entries.js';
 import { OXFMT_CONFIG, OXLINT_CONFIG } from '../../kit/project/editor-config-names.js';
 import type { EditorFile } from '../../kit/project/editor-files.js';
 import { laidOutHexagonally } from '../../kit/project/hexagonal-layout.js';
@@ -158,9 +159,11 @@ export function typescriptPreset(
         settings,
         baseline: [BASELINE_SECTION],
         derive: (unit) => (laidOutHexagonally(unit) ? { architecture: { hexagonal: true } } : {}),
+        entries: (section) => commandEntriesOf(section),
         sources: sourcesOf(settings),
         writableSettings: [
             'architecture',
+            'commands',
             'knip',
             'markdown',
             'mutation',

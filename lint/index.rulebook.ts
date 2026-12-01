@@ -9,6 +9,7 @@ import { unsafeFixers } from './kit/catalogue/decisions.js';
 import { refusal } from './kit/catalogue/lesson.js';
 import { merge, profile } from './kit/compiler/compile.js';
 import { verbatimTreesOf } from './kit/project/byte-for-byte.js';
+import { COMMAND_ENTRY_RULES, commandEntriesOf } from './kit/project/command-entries.js';
 import { folderPlatformsOf } from './kit/project/folder-platforms.js';
 import { objectOf } from './kit/project/json.js';
 import { presetLesson } from './kit/project/preset.js';
@@ -64,8 +65,14 @@ function projectOxlint({ problem, resolved }: Resolution): ReturnType<typeof pro
     return own;
 }
 
-const projectOverridesOf = (resolution: Resolution): OxlintOverride[] =>
-    projectOxlint(resolution).overrides.map(({ files, rules }) => ({ files, rules }));
+function projectOverridesOf(resolution: Resolution): OxlintOverride[] {
+    const commands = commandEntriesOf(objectOf(resolution.resolved.sections.typescript));
+
+    return [
+        ...(commands.length === 0 ? [] : [{ files: commands, rules: { ...COMMAND_ENTRY_RULES } }]),
+        ...projectOxlint(resolution).overrides.map(({ files, rules }) => ({ files, rules })),
+    ];
+}
 
 function oxlintConfigOf(resolution: Resolution, { withOverrides = true } = {}): OxlintConfig {
     const { resolved } = resolution;

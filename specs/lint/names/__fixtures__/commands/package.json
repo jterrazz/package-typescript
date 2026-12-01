@@ -1,0 +1,8 @@
+{
+    "name": "fixture-names-commands",
+    "version": "1.0.0",
+    "private": true,
+    "type": "module",
+    "files": ["dist"],
+    "bin": { "greet": "./dist/greet.js" }
+}

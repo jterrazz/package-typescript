@@ -82,9 +82,10 @@ describe('preset', () => {
         // Given - the preset of a library on node
         const preset = typescriptPreset({ kind: 'library', platform: 'node' });
 
-        // Then - nine sections, the laws apart
+        // Then - eleven sections, the laws apart
         expect(preset.writableSettings).toStrictEqual([
             'architecture',
+            'commands',
             'knip',
             'markdown',
             'mutation',
@@ -94,6 +95,20 @@ describe('preset', () => {
             'platforms',
             'roots',
             'tsconfig',
+        ]);
+    });
+
+    test('typescriptPreset — hands knip the commands a cli declares, each an entry no import reaches', () => {
+        // Given - the preset of a cli on bun, and a section declaring two commands, one with no reason
+        const preset = typescriptPreset({ kind: 'cli', platform: 'bun' });
+        const section = {
+            commands: { 'app/cli/tool.bin.ts': 'the command line', 'app/engine/engine.bin.ts': 7 },
+        };
+
+        // Then - the command written with its reason is an entry, and a section declaring none brings none
+        expect([preset.entries?.(section, '.'), preset.entries?.({}, '.')]).toStrictEqual([
+            ['app/cli/tool.bin.ts'],
+            [],
         ]);
     });
 

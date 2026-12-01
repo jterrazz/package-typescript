@@ -11,6 +11,8 @@ import type { Published } from '../../kit/project/entry-points.js';
 import { GROUND_FOLDERS, TESTS_FOLDER } from '../../kit/project/ground.js';
 import { parsedObject } from '../../kit/project/json.js';
 import { withoutDotSlash } from '../../kit/project/packed-files.js';
+import { commandEntriesFindings } from './names.commands.js';
+import type { DeclaredCommands } from './names.commands.js';
 import { namesFinding } from './names.lessons.js';
 
 type Disk = Pick<Context, 'exists' | 'read'>;
@@ -140,11 +142,16 @@ const builds = (file: string, sources: ReadonlySet<string>): boolean => {
 export function entryGrammarOf(
     disk: Disk,
     unit: string,
-    { files, prefix }: { files: readonly string[]; prefix: string },
+    {
+        commands,
+        files,
+        prefix,
+    }: { commands: DeclaredCommands; files: readonly string[]; prefix: string },
 ): Finding[] {
+    const declared = commandEntriesFindings(unit, { commands, files, prefix });
     const { entries, findings } = entriesOf(disk, unit, prefix);
     if (entries.length === 0 && findings.length === 0) {
-        return [];
+        return declared;
     }
     const sources = new Set(entries.map(({ source }) => withoutDotSlash(source)));
     const binSources = new Set(
@@ -159,9 +166,11 @@ export function entryGrammarOf(
     const strays = modules
         .filter((file) => isIndexModule(file) && !builds(file, sources))
         .map((file) => strayFinding(`${prefix}${file}`));
+    // invariant: a declared command is an entry the unit builds itself, by a compiler the manifest does not name, so it is no bin left unpublished.
+    const built = new Set([...binSources, ...commands.paths]);
     const strayBins = modules
-        .filter((file) => isBinModule(file) && !builds(file, binSources))
+        .filter((file) => isBinModule(file) && !builds(file, built))
         .map((file) => strayBinFinding(`${prefix}${file}`));
 
-    return [...findings, ...misnamed, ...strays, ...strayBins];
+    return [...findings, ...misnamed, ...strays, ...strayBins, ...declared];
 }

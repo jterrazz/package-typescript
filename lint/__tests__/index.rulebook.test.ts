@@ -46,6 +46,12 @@ function rulesSeen(config: Config) {
     };
 }
 
+function printing(config: Config) {
+    return (config.overrides ?? [])
+        .filter(({ rules }) => rules?.['no-console'] === 'off')
+        .map(({ files, rules }) => ({ files, rules }));
+}
+
 describe('index.rulebook', () => {
     test.each(Object.entries(PROFILE_CONFIGS))(
         'the %s profile never lints the ground a spec stands on',
@@ -239,6 +245,36 @@ describe('index.rulebook', () => {
         expect([scoped?.excludeFiles, Object.keys(base ?? {}).includes('globals')]).toStrictEqual([
             ['apps/api/src/generated/**'],
             false,
+        ]);
+    });
+
+    test('oxlintConfigAt — a cli’s declared commands alone write to the terminal and exit, by their path, and a name declares none', async () => {
+        // Given - a cli declaring one command, and the same cli declaring none
+        const manifest = '{ "name": "tool", "private": true }\n';
+        const declaring = workspace({
+            'package.json': manifest,
+            'studio.config.ts':
+                "export default { kind: 'cli', platform: 'bun', typescript: { commands: { 'app/engine/engine.bin.ts': 'the engine' } } };\n",
+        });
+        const silent = workspace({
+            'package.json': manifest,
+            'studio.config.ts': "export default { kind: 'cli', platform: 'bun' };\n",
+        });
+        // When - each config is derived
+        const [declared, undeclared] = [
+            printing(await oxlintConfigAt(declaring)),
+            printing(await oxlintConfigAt(silent)),
+        ];
+
+        // Then - the one override that lets a module print names the declared path, and no glob of a name does
+        expect([declared, undeclared]).toStrictEqual([
+            [
+                {
+                    files: ['app/engine/engine.bin.ts'],
+                    rules: { 'no-console': 'off', 'unicorn/no-process-exit': 'off' },
+                },
+            ],
+            [],
         ]);
     });
 
