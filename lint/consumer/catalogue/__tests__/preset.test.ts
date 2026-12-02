@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, onTestFinished, test } from 'vitest';
@@ -99,14 +99,26 @@ describe('preset', () => {
     });
 
     test('typescriptPreset — hands knip the commands a cli declares, each an entry no import reaches', () => {
-        // Given - the preset of a cli on bun, and a section declaring two commands, one with no reason
+        // Given - the preset of a cli on bun, a unit holding two commands, and a section declaring those, one with no reason, beside a module the unit lacks and two extglob keys
         const preset = typescriptPreset({ kind: 'cli', platform: 'bun' });
+        const root = mkdtempSync(join(tmpdir(), 'preset-commands-'));
+        onTestFinished(() => {
+            rmSync(root, { force: true, recursive: true });
+        });
+        mkdirSync(join(root, 'app/cli'), { recursive: true });
+        writeFileSync(join(root, 'app/cli/tool.bin.ts'), '');
         const section = {
-            commands: { 'app/cli/tool.bin.ts': 'the command line', 'app/engine/engine.bin.ts': 7 },
+            commands: {
+                'app/cli/@(tool|other).bin.ts': 'an extglob',
+                'app/cli/+(tool).bin.ts': 'an extglob',
+                'app/cli/missing.bin.ts': 'a module the unit lacks',
+                'app/cli/tool.bin.ts': 'the command line',
+                'app/engine/engine.bin.ts': 7,
+            },
         };
 
-        // Then - the command written with its reason is an entry, and a section declaring none brings none
-        expect([preset.entries?.(section, '.'), preset.entries?.({}, '.')]).toStrictEqual([
+        // Then - only the command written with its reason that the unit holds is an entry, and a section declaring none brings none
+        expect([preset.entries?.(section, root), preset.entries?.({}, root)]).toStrictEqual([
             ['app/cli/tool.bin.ts'],
             [],
         ]);
