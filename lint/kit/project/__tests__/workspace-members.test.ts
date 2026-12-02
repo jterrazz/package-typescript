@@ -247,6 +247,21 @@ describe('workspaceMembers', () => {
         expect(membersHeldBy(alone)).toStrictEqual([]);
     });
 
+    test('membersHeldBy — the walk up ends at the repository, so a workspace above it never holds a unit of it', () => {
+        // Given - an outer workspace listing every folder, and a repository inside it holding a package and the one inside that
+        const outer = tree({
+            'package.json': workspaces('**'),
+            'repo/.git/HEAD': 'ref: refs/heads/main\n',
+            'repo/package.json': PACKAGE,
+            'repo/pkg/inner/package.json': PACKAGE,
+            'repo/pkg/package.json': PACKAGE,
+        });
+
+        // Then - the outer workspace holds nothing of the repository, for its root or for a package of it
+        expect(membersHeldBy(join(outer, 'repo/pkg'))).toStrictEqual([]);
+        expect(membersHeldBy(join(outer, 'repo'))).toStrictEqual([]);
+    });
+
     test('leaves out dot folders, dist, node_modules and files, and reads down to MEMBER_DEPTH folders and no further', () => {
         // Given - members in a dot folder, in dist, in node_modules, a file named like a member, and members at the last depth read and one past it
         const root = tree({

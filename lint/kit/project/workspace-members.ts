@@ -1,6 +1,6 @@
 // outside: a member is a directory matching a glob AND holding a package.json, as the package managers rule.
 
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import type { Dirent } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 
@@ -8,6 +8,8 @@ import { GO_GROUND_FOLDER, isGroundFolder } from './ground.js';
 import { MEMBER_DEPTH, readManifest, workspacePatterns } from './manifest.js';
 
 const SKIPPED = new Set(['dist', 'node_modules']);
+
+const GIT = '.git';
 
 function toPattern(glob: string): RegExp {
     const escaped = glob
@@ -133,11 +135,15 @@ export function membersHeldBy(root = '.'): string[] {
         return own;
     }
     let ancestor = dirname(absolute);
-    while (ancestor !== dirname(ancestor)) {
+    // invariant: a repository is where a workspace ends, so the walk up stops at the first folder holding `.git`, and a workspace above it is another project's.
+    while (!existsSync(join(absolute, GIT)) && ancestor !== dirname(ancestor)) {
         const members = workspaceMembers(ancestor);
         const unit = relative(ancestor, absolute).split(sep).join('/');
         if (members.includes(unit)) {
             return membersInside(members, unit);
+        }
+        if (existsSync(join(ancestor, GIT))) {
+            break;
         }
         ancestor = dirname(ancestor);
     }
