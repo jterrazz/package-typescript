@@ -170,6 +170,20 @@ describe('workspaceMembers', () => {
         expect(workspaceMembers(root)).toStrictEqual(['group/inner', 'group/inner/nested']);
     });
 
+    test('under a double star, the ground folders of a member are no member: a manifest in `__fixtures__/` or `testdata/` is a fixture', () => {
+        // Given - a member holding a fixture manifest in each ground folder, beside a member inside it
+        const root = tree({
+            'core/__fixtures__/sample/package.json': PACKAGE,
+            'core/inner/package.json': PACKAGE,
+            'core/package.json': PACKAGE,
+            'core/testdata/sample/package.json': PACKAGE,
+            'package.json': workspaces('**'),
+        });
+
+        // Then - the member and the one it holds, and no fixture
+        expect(workspaceMembers(root)).toStrictEqual(['core', 'core/inner']);
+    });
+
     test('lists a member a glob names inside another member, and no folder of a member that no glob names', () => {
         // Given - two members named one by one, the second inside the first, and a manifest of a fixture beside it that no glob names
         const root = tree({

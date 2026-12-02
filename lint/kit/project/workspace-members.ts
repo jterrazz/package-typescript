@@ -4,6 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import type { Dirent } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 
+import { GO_GROUND_FOLDER, isGroundFolder } from './ground.js';
 import { MEMBER_DEPTH, readManifest, workspacePatterns } from './manifest.js';
 
 const SKIPPED = new Set(['dist', 'node_modules']);
@@ -86,7 +87,13 @@ export function workspaceMembers(root = '.'): string[] {
         }
 
         for (const entry of entries) {
-            if (!entry.isDirectory() || entry.name.startsWith('.') || SKIPPED.has(entry.name)) {
+            if (
+                !entry.isDirectory() ||
+                entry.name.startsWith('.') ||
+                SKIPPED.has(entry.name) ||
+                isGroundFolder(entry.name) ||
+                entry.name === GO_GROUND_FOLDER
+            ) {
                 continue;
             }
 
