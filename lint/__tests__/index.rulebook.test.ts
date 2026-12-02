@@ -300,6 +300,7 @@ describe('index.rulebook', () => {
         // Given - a cli declaring one command, and the same cli declaring none
         const manifest = '{ "name": "tool", "private": true }\n';
         const declaring = workspace({
+            'app/engine/engine.bin.ts': '',
             'package.json': manifest,
             'studio.config.ts':
                 "export default { kind: 'cli', platform: 'bun', typescript: { commands: { 'app/engine/engine.bin.ts': 'the engine' } } };\n",
@@ -316,11 +317,12 @@ describe('index.rulebook', () => {
 
         const patterned = workspace({
             'package.json': manifest,
+            'src/a.bin.ts': '',
             'studio.config.ts':
-                "export default { kind: 'cli', platform: 'bun', typescript: { commands: { '**/*.ts': 'all', 'src/*.bin.ts': 'star', 'src/[a].ts': 'class', 'src/{a,b}.ts': 'braces', 'src/a?.ts': 'mark', '!src/a.ts': 'negation' } } };\n",
+                "export default { kind: 'cli', platform: 'bun', typescript: { commands: { '**/*.ts': 'all', 'src/*.bin.ts': 'star', 'src/[a].ts': 'class', 'src/{a,b}.ts': 'braces', 'src/a?.ts': 'mark', '!src/a.ts': 'negation', 'src/@(a|b).bin.ts': 'extglob', 'src/+(a).bin.ts': 'extglob', 'src/missing.bin.ts': 'no file' } } };\n",
         });
 
-        // Then - the one override that lets a module print names the declared path, no glob of a name does, and a key written as a pattern switches no rule off
+        // Then - the one override that lets a module print names the declared path, no glob of a name does, and a key that is no file of the unit, a pattern or an extglob among them, switches no rule off
         expect(printing(await oxlintConfigAt(patterned))).toStrictEqual([]);
         expect([declared, undeclared]).toStrictEqual([
             [
