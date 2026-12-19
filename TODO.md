@@ -20,5 +20,5 @@ delivered leaves this file.
   needs the locale folder declared per project (`typescript.i18n`) before it can run.
 - **The type-aware oxlint run once printed 256 findings, then ~1000 on the same tree.** Seen
   once in the OS pilot, never reproduced. If it recurs, keep both logs and whether
-  `tsgolint` exited early; a warning when its worker ends before the last file is the first
+  the typed lint worker exited early; a warning when its worker ends before the last file is the first
   gate to add.

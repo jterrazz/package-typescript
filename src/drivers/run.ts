@@ -9,6 +9,7 @@ export type Stream = 'ignore' | 'inherit' | { append?: boolean; path: string };
 
 export type Spawned = {
     cwd?: string;
+    env?: NodeJS.ProcessEnv;
     stderr?: 'stdout' | Stream;
     stdout?: Stream;
 };
@@ -79,7 +80,11 @@ export async function run(
             await flushed();
         }
 
-        return await exited(spawn(command, args, { cwd: options.cwd, stdio }), command, err);
+        return await exited(
+            spawn(command, args, { cwd: options.cwd, env: options.env, stdio }),
+            command,
+            err,
+        );
     } finally {
         for (const descriptor of opened) {
             closeSync(descriptor);

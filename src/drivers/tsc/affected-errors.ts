@@ -1,4 +1,4 @@
-import type { Diagnostic } from '@typescript/native/sync';
+import type { Diagnostic } from 'tsrs/sync';
 
 /** What a mutated file reaches: the files that import each file, and the files whose change reaches every file, a script or a module that augments another. */
 export type ImportGraph = {

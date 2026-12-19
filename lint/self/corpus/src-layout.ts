@@ -43,8 +43,7 @@ const TOOL_PACKAGES: Readonly<Record<string, readonly string[]>> = {
     knip: ['knip'],
     'ls-lint': ['@ls-lint/ls-lint'],
     oxfmt: ['oxfmt'],
-    oxlint: ['oxlint', 'oxlint-tsgolint'],
-    prettier: ['prettier', 'prettier-plugin-astro'],
+    oxlint: ['oxlint'],
     publint: ['publint'],
     rumdl: ['rumdl'],
     stryker: [
@@ -52,17 +51,7 @@ const TOOL_PACKAGES: Readonly<Record<string, readonly string[]>> = {
         '@stryker-mutator/instrumenter',
         '@stryker-mutator/vitest-runner',
     ],
-    tsc: [
-        'typescript',
-        '@typescript/native',
-        '@typescript/typescript-darwin-arm64',
-        '@typescript/typescript-darwin-x64',
-        '@typescript/typescript-linux-arm',
-        '@typescript/typescript-linux-arm64',
-        '@typescript/typescript-linux-x64',
-        '@typescript/typescript-win32-arm64',
-        '@typescript/typescript-win32-x64',
-    ],
+    tsc: ['typescript', 'tsrs'],
     tsdown: ['tsdown'],
 };
 

@@ -15,12 +15,7 @@ import { checker, presetChecker } from '../../drivers/checker/checker.js';
 import { depcruiseBinary } from '../../drivers/dependency-cruiser/dependency-cruiser.js';
 import { lsLintBinary } from '../../drivers/ls-lint/ls-lint.js';
 import { filesFormatted, oxfmtBinary, oxfmtConfig } from '../../drivers/oxfmt/oxfmt.js';
-import {
-    oxlintBinary,
-    oxlintConfig,
-    suppressionsRecorded,
-    withTsgolintOnPath,
-} from '../../drivers/oxlint/oxlint.js';
+import { oxlintBinary, oxlintConfig, suppressionsRecorded } from '../../drivers/oxlint/oxlint.js';
 import { cruisesArchitecture } from '../check/passes/checker-passes.js';
 import { holdsContentOnly } from '../check/passes/content.js';
 import { membersOf, verbatimHere } from '../check/passes/setup.js';
@@ -107,9 +102,6 @@ async function recordedPresets(): Promise<number> {
 
 export async function baseline(): Promise<number> {
     const project = process.cwd();
-    // invariant: the tools are found as `check` finds them (beside this package, then hoisted beside the workspace root), so the gesture the adopt flow prescribes reads the same oxlint in a member.
-    // Stryker disable next-line CallExpression: the call lays the hoisted tsgolint on the PATH, and where this package installed its own it is found already, which is where every spec of this repository runs
-    withTsgolintOnPath();
 
     return await withStagedSuppressions(
         project,

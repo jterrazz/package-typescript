@@ -28,7 +28,10 @@ cpSync(PACKED, installed, {
 });
 mkdirSync(join(installed, 'node_modules/.bin'), { recursive: true });
 mkdirSync(join(root, 'node_modules/.bin'), { recursive: true });
-for (const tool of ['tsc', 'oxfmt', 'knip', 'ls-lint']) {
+mkdirSync(join(root, 'node_modules/tsrs/bin'), { recursive: true });
+writeFileSync(join(root, 'node_modules/tsrs/package.json'), '{}');
+stub(join(root, 'node_modules/tsrs/bin/tsrs'), 'exit 0');
+for (const tool of ['oxfmt', 'knip', 'ls-lint']) {
     stub(join(root, 'node_modules/.bin', tool), `echo "${tool}-stub-ran"`);
 }
 stub(join(installed, 'node_modules/.bin/oxlint'), `echo '{ "diagnostics": [] }'`);

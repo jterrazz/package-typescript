@@ -1,5 +1,4 @@
 import { directory } from '@jterrazz/test';
-import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
 import { describe, expect, test } from 'vitest';
@@ -7,16 +6,7 @@ import { describe, expect, test } from 'vitest';
 import { onlyPasses } from '../__setup__/check-passes.js';
 import { repository } from '../__setup__/repository.js';
 import { cli } from '../cli.specification.js';
-
-// outside: which scanner answers depends on the machine's PATH, so the chain names it by handing over a PATH.
-
-function pathWithoutGitleaks(): string {
-    const binary = spawnSync('which', ['gitleaks'], { encoding: 'utf8' }).stdout.trim();
-    return (process.env.PATH ?? '')
-        .split(delimiter)
-        .filter((folder) => binary === '' || !binary.startsWith(`${folder}/`))
-        .join(delimiter);
-}
+import { pathWithoutGitleaks } from './__setup__/scanner.js';
 
 describe('secrets', () => {
     test('names each of the ten shapes the built-in scanner knows, by its own rule and line, and forgives the line that declares itself fake', async () => {

@@ -9,7 +9,7 @@ runs:
            RUN  TypeScript Check
 
           {{any}}
-
+          Usage: tsrs [-p <project>] [options] [files...]
           ✗ Failed with exit code 1 ({{duration}})
 
            RUN  Oxlint Check

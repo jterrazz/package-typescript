@@ -20,7 +20,7 @@ import { temporaryDirectory } from '../../__setup__/temporary-directory.js';
 // that means the extending project.
 
 const ROOT = resolve(import.meta.dirname, '../../..');
-const TSC = resolve(ROOT, 'node_modules/.bin/tsc');
+const TSC = resolve(ROOT, 'node_modules/.bin/tsrs');
 
 type ResolvedConfig = {
     compilerOptions: {

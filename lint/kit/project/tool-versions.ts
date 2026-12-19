@@ -113,20 +113,10 @@ const declared: Record<string, string> = {
 export function toolVersions(): ToolVersion[] {
     const rows: [string, null | string, string][] = [
         ['node', process.version.replace(/^v/u, ''), manifest.node ?? '*'],
-        [
-            'tsc (Go)',
-            installedVersion('@typescript/native'),
-            // Stryker disable next-line StringLiteral,Regex: the manifest declares the alias, whose range holds one `npm:<name>@`, at its start
-            (declared['@typescript/native'] ?? '*').replace(/^npm:[^@]+@/u, ''),
-        ],
+        ['tsrs', installedVersion('tsrs'), declared.tsrs ?? '*'],
         ['typescript', installedVersion('typescript'), declared.typescript ?? '*'],
         ['oxlint', installedVersion('oxlint'), declared.oxlint ?? '*'],
         ['oxfmt', installedVersion('oxfmt'), declared.oxfmt ?? '*'],
-        [
-            'oxlint-tsgolint',
-            installedVersion('oxlint-tsgolint'),
-            declared['oxlint-tsgolint'] ?? '*',
-        ],
         ['knip', installedVersion('knip'), declared.knip ?? '*'],
         [
             'dependency-cruiser',

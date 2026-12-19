@@ -14,7 +14,10 @@ runs:
           found: tsdown could not build the project; its own report is above · why: dist/ is what `start` runs and what the package publishes, and a build that stopped part-way leaves it stale · fix: repair what tsdown names above, then run the build again · read: docs/reference/building.md#a-build-that-fails
       stderr: |-
           {{any}}
-           ERROR  Error: Build failed with 1 error:
+           ERROR  Error: Build failed with 2 errors:
 
           [UNRESOLVED_IMPORT] Could not resolve './non-existent-module.js' in src/index.ts
+          {{any}}
+          [plugin rolldown-plugin-dts:generate]
+          RolldownError: src/index.ts(1,27): error TS2307: Cannot find module './non-existent-module.js' or its corresponding type declarations.
           {{any}}

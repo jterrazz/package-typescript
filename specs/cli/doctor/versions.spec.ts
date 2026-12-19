@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
@@ -32,7 +33,7 @@ describe('versions', () => {
         expect(
             [
                 'node',
-                'tsc (Go)',
+                'tsrs',
                 'typescript',
                 'oxlint',
                 'oxfmt',
@@ -48,8 +49,8 @@ describe('versions', () => {
                         'knip',
                         'oxfmt',
                         'oxlint',
-                        'oxlint-tsgolint',
                         'rumdl',
+                        'tsrs',
                         'typescript',
                     ] as const
                 ).map((name) => manifest.dependencies[name]),
@@ -61,6 +62,19 @@ describe('versions', () => {
         expect(
             result.stdout.text.split('\n').filter((line) => / (?:old|absent)$/u.test(line)),
         ).toStrictEqual([]);
+    });
+
+    test('shows the missing compiler even when its manifest entry is gone', () => {
+        // Given - neither the compiler nor its dependency declaration is present
+        const root = toolchainWith({ tsrs: null });
+        const { tsrs: _compiler, ...dependencies } = manifest.dependencies;
+        writeFileSync(join(root, 'package.json'), JSON.stringify({ ...manifest, dependencies }));
+
+        // When - the doctor reads the incomplete manifest
+        const { rows } = doctorOf(root);
+
+        // Then - the report still names the absent compiler and its fallback range
+        expect(rows).toContainEqual(expect.stringMatching(/^ {2}tsrs +none +\* +absent$/u));
     });
 
     test.each([

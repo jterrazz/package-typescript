@@ -123,7 +123,7 @@ export function strykerConfig(
 }
 
 function stageEnvironment(project: string): Readonly<Record<string, string>> {
-    // outside: the suite runs as `npm test` runs it, its tools found on the PATH npm gives a script; a spec that spawns oxlint type-aware leaves it to find tsgolint there.
+    // outside: the suite runs as `npm test` runs it, its tools found on the PATH npm gives a script; a spec that spawns oxlint type-aware leaves it to find tsrs-lint there.
     // Stryker disable next-line StringLiteral: a spec runs this command with the project's node_modules/.bin already first on the PATH, as npm does, so no spec can tell the folders apart
     const path = `${join(project, 'node_modules', '.bin')}${delimiter}${process.env.PATH ?? ''}`;
 

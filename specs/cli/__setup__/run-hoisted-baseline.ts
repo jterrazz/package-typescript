@@ -35,6 +35,9 @@ cpSync(PACKED, installed, {
     recursive: true,
 });
 mkdirSync(join(root, 'node_modules/.bin'), { recursive: true });
+mkdirSync(join(root, 'node_modules/tsrs/bin'), { recursive: true });
+writeFileSync(join(root, 'node_modules/tsrs/package.json'), '{}');
+stub(join(root, 'node_modules/tsrs/bin/tsrs'), 'exit 0');
 for (const tool of ['ls-lint', 'oxfmt']) {
     stub(join(root, 'node_modules/.bin', tool), 'echo "{}"');
 }

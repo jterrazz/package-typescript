@@ -62,8 +62,11 @@ jsdoc/check-property-names
 jsdoc/check-tag-names
 jsdoc/empty-tags
 jsdoc/implements-on-classes
+jsdoc/no-bad-blocks
 jsdoc/no-blank-blocks
 jsdoc/no-defaults
+jsdoc/require-asterisk-prefix
+- jsdoc/require-hyphen-before-param-description
 - jsdoc/require-param
 jsdoc/require-param-description
 jsdoc/require-param-name
@@ -75,6 +78,7 @@ jsdoc/require-property-name
 - jsdoc/require-returns
 jsdoc/require-returns-description
 - jsdoc/require-returns-type
+- jsdoc/require-template-description
 jsdoc/require-throws-description
 - jsdoc/require-throws-type
 jsdoc/require-yields
@@ -116,6 +120,13 @@ jsx_a11y/role-has-required-aria-props
 jsx_a11y/role-supports-aria-props
 jsx_a11y/scope
 jsx_a11y/tabindex-no-positive
+jterrazz-typescript/accessible-element-is-jsx
+jterrazz-typescript/comment-no-longer-than-its-function
+jterrazz-typescript/comment-states-its-kind
+jterrazz-typescript/data-module-holds-data
+jterrazz-typescript/error-family-shares-its-base
+jterrazz-typescript/focusable-section-is-labelled
+jterrazz-typescript/promise-is-awaited
 logical-assignment-operators
 max-classes-per-file
 max-depth
@@ -286,6 +297,12 @@ oxc/no-this-in-exported-function
 oxc/number-arg-out-of-range
 oxc/only-used-in-recursion
 oxc/uninvoked-array-callback
+perfectionist/sort-heritage-clauses
+perfectionist/sort-intersection-types
+perfectionist/sort-jsx-props
+perfectionist/sort-named-exports
+perfectionist/sort-named-imports
+perfectionist/sort-union-types
 prefer-arrow-callback
 prefer-const
 prefer-destructuring
@@ -476,7 +493,9 @@ typescript/no-unnecessary-type-parameters
 typescript/no-unsafe-argument
 typescript/no-unsafe-assignment
 typescript/no-unsafe-call
+typescript/no-unsafe-class-instance-assignment
 typescript/no-unsafe-declaration-merging
+typescript/no-unsafe-enum-assignment
 typescript/no-unsafe-enum-comparison
 typescript/no-unsafe-function-type
 typescript/no-unsafe-member-access

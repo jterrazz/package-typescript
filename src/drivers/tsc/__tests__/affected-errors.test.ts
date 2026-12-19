@@ -1,4 +1,4 @@
-import type { Diagnostic } from '@typescript/native/sync';
+import type { Diagnostic } from 'tsrs/sync';
 import { describe, expect, test } from 'vitest';
 
 import { affectedErrors } from '../affected-errors.js';

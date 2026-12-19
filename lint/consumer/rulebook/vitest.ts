@@ -77,14 +77,10 @@ const PREFER_IMPORT_IN_MOCK = unsafeFix(
     on(),
     "rewrites `vi.mock('x', f)` into `vi.mock(import('x'), f)`, after which the factory owes the module's full type",
 );
-const PREFER_STRICT_BOOLEAN_MATCHERS = unsafeFix(
-    on(),
-    'rewrites `toBeTruthy()` into `toBe(true)` whatever the subject is (an element, a string), which is never `true`',
-);
-const PREFER_CALLED_WITH = unsafeFix(
-    on(),
-    'rewrites `toHaveBeenCalled()` into `toHaveBeenCalledWith()`, an assertion of NO arguments',
-);
+const TEST_SPACING = {
+    by: 'docs/reference/lint-presets.md defines spacing around tests and afterAll. A group of assertions or setup hooks can stay together.',
+    kind: 'convention',
+};
 
 // outside: a floor under the `test()` preset (`file-suffix-matches-place`, ADR-008).
 const CONSISTENT_TEST_FILENAME = on([{ pattern: String.raw`.*\.(spec|test)\.[tj]sx?$` }]);
@@ -101,14 +97,20 @@ export default fragment({
             files: [...TEST_FILES],
             rules: {
                 ...allOn(ON_IN_TESTS),
+                'vitest/padding-around-after-each-blocks': off(TEST_SPACING, '12.5.0'),
+                'vitest/padding-around-all': off(TEST_SPACING, '12.5.0'),
+                'vitest/padding-around-before-all-blocks': off(TEST_SPACING, '12.5.0'),
+                'vitest/padding-around-before-each-blocks': off(TEST_SPACING, '12.5.0'),
+                'vitest/padding-around-describe-blocks': off(TEST_SPACING, '12.5.0'),
+                'vitest/padding-around-expect-groups': off(TEST_SPACING, '12.5.0'),
 
                 'vitest/consistent-test-filename': CONSISTENT_TEST_FILENAME,
                 'vitest/consistent-test-it': CONSISTENT_TEST_IT,
                 'vitest/prefer-lowercase-title': PREFER_LOWERCASE_TITLE,
                 'vitest/prefer-import-in-mock': PREFER_IMPORT_IN_MOCK,
                 'vitest/require-mock-type-parameters': on(),
-                'vitest/prefer-strict-boolean-matchers': PREFER_STRICT_BOOLEAN_MATCHERS,
-                'vitest/prefer-called-with': PREFER_CALLED_WITH,
+                'vitest/prefer-strict-boolean-matchers': on(),
+                'vitest/prefer-called-with': on(),
 
                 // outside: ADR-008: two owners of one rule's options is a config that depends on composition order.
                 'vitest/max-nested-describe': off(COVERED_BY_TESTING, '10.3.0'),

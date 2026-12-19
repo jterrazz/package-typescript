@@ -144,10 +144,10 @@ export default fragment({
         'unicorn/text-encoding-identifier-case': on(),
 
         // invariant: a callback that does nothing on purpose is `() => undefined`: `() => {}` is no-empty-function's, which owns the empty body.
-        'unicorn/no-useless-undefined': unsafeFix(
-            { ...on([{ checkArguments: false, checkArrowFunctionBody: false }]), since: '11.0.0' },
-            'strips a REQUIRED argument, `mockReturnValue(undefined)` included (TS2554)',
-        ),
+        'unicorn/no-useless-undefined': {
+            ...on([{ checkArguments: false, checkArrowFunctionBody: false }]),
+            since: '11.0.0',
+        },
         'unicorn/prefer-export-from': { ...on([{ checkUsedVariables: false }]), since: '11.0.0' },
         'unicorn/prefer-import-meta-properties': unsafeFix(
             on(),

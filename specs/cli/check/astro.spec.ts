@@ -1,60 +1,40 @@
 import { directory } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
-import { astroStub, astroStubFailingSync } from '../__setup__/astro.js';
+import { astroStub, astroStubFailingCheck, astroStubFailingSync } from '../__setup__/astro.js';
 import { onlyPasses } from '../__setup__/check-passes.js';
+import { repository } from '../__setup__/repository.js';
 import { cli } from '../cli.specification.js';
 
 // outside: the Astro pass runs the consumer's `astro check`, so the project carries a binary where npm would put one, under node_modules/, which no fixture can hold.
 
 const site = cli
-    .with({ env: onlyPasses('astro') })
+    .with({ env: onlyPasses('oxfmt', 'astro') })
     .fixture(directory('../__fixtures__/astro/site/'))
+    .prepare(repository)
     .prepare(astroStub);
 
 describe('astro', () => {
-    test("refuses a template the project's own checker and the formatter both refuse", async () => {
-        // Given - a website declared on astro, with one badly shaped template
-        // When - the quality checks run there
+    test('oxfmt reports the malformed template alongside the other project files', async () => {
+        // Given - a site whose template passes its own checker
+        // When - the formatter and the template checker run
         const result = await site.exec('check');
 
-        // Then - the pass ran the project's own checker and refused the template's shape
+        // Then - the file is in the formatter's report
         expect(result.exitCode).toBe(1);
-        expect(result.stdout).toMatch(`
-             START  Running quality checks
-
-             RUN  Astro (check + format)
-
-            astro-check-ran
-            Checking formatting...
-            [warn] src/page.astro
-            [warn] Code style issues found in the above file. Run Prettier with --write to fix.
-            ✗ Failed with exit code 1 ({{duration}})
-
-             END  Finalizing quality checks
-
-            ✗ Some checks failed, first Astro (check + format): astro-check-ran
-        `);
+        expect(result.stdout.text).toContain('src/page.astro');
+        expect(result.stdout.text).toContain('Some checks failed, first Oxfmt Check');
     });
 
-    test('a check after the fixes has nothing left to say about the template', async () => {
-        // Given - the same website, its fixes run first
-        // When - the quality checks run again
+    test('the site stays formatted on the check after a fix', async () => {
+        // Given - the same site, fixed by the project formatter
+        // When - both passes run again
         const result = await site.exec(['fix', 'check']);
 
-        // Then - the pass no longer reports
+        // Then - the template and the rest of the site agree with the formatter
         expect(result.exitCode).toBe(0);
-        expect(result.stdout).toMatch(`
-             START  Running quality checks
-
-             RUN  Astro (check + format)
-
-            ✓ Passed ({{duration}})
-
-             END  Finalizing quality checks
-
-            ✓ All checks passed
-        `);
+        expect(result.file('src/page.astro').content).toBe('<p class="wide">hello</p>\n');
+        expect(result.stdout.text).toContain('Astro Check');
     });
 
     test('runs in the workspace member that declares astro, though the root declares no platform', async () => {
@@ -63,7 +43,7 @@ describe('astro', () => {
         const result = await cli
             .with({ env: onlyPasses('astro') })
             .fixture(directory('../__fixtures__/astro/workspace/'))
-            .prepare(astroStub)
+            .prepare(astroStubFailingCheck)
             .exec('check');
 
         // Then - it ran the member's checker and refused the member's template
@@ -71,18 +51,15 @@ describe('astro', () => {
         expect(result.stdout).toMatch(`
              START  Running quality checks
 
-             RUN  Astro (check + format)
+             RUN  Astro Check
 
             packages/site
             astro-check-ran
-            Checking formatting...
-            [warn] src/page.astro
-            [warn] Code style issues found in the above file. Run Prettier with --write to fix.
             ✗ Failed with exit code 1 ({{duration}})
 
              END  Finalizing quality checks
 
-            ✗ Some checks failed, first Astro (check + format): packages/site
+            ✗ Some checks failed, first Astro Check: packages/site
         `);
     });
 
@@ -154,7 +131,7 @@ describe('astro', () => {
             astro-sync-failed
             ✗ Failed with exit code 1 ({{duration}})
 
-             RUN  Astro (check + format)
+             RUN  Astro Check
 
             astro-sync-failed
             ✗ Failed with exit code 1 ({{duration}})

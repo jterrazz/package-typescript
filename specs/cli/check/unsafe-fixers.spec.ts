@@ -14,6 +14,16 @@ const caseOf = (name: string) =>
         .fixture(directory(`./__fixtures__/unsafe-fixers/${name}/`));
 
 describe('unsafe-fixers', () => {
+    test('keeps an intentional parameter read intact and reports the void operator', async () => {
+        // Given - removing the operator would leave a bare identifier
+        const fixed = await caseOf('parameter').exec('fix');
+
+        // Then - the rule still speaks and the expression still has its operator
+        expect(fixed.exitCode).toBe(1);
+        expect(fixed.stdout.text).toContain('no-meaningless-void-operator');
+        expect(fixed.file('index.ts').content).toContain('void value;');
+    });
+
     test('leaves a meaning-changing fixer alone and still reports it', async () => {
         // Given - a project on the default profile, whose only diagnostic is one of the unsafe fixers
         // When - the fix runs
@@ -91,7 +101,7 @@ describe('unsafe-fixers', () => {
         expect(fixed.stdout.text).not.toContain('oxlint.fix.config');
     });
 
-    // outside: a type-aware rule runs in `tsgolint`, not oxlint, so the wrapper's override must reach it too.
+    // outside: a type-aware rule runs in `tsrs-lint`, not oxlint, so the wrapper's override must reach it too.
     test('leaves a type-aware fixer alone — the double cast the call still needs', async () => {
         // Given - a project on the default profile, one of whose diagnostics is a type-aware unsafe fixer
         // When - the fix runs

@@ -43,7 +43,7 @@ describe('srcLayoutFindings', () => {
                 "import { spawn } from 'node:child_process';\nimport { binaryIn } from '../../../lint/kit/project/package-root.js';\n",
             'src/commands/orphan/orphan.ts': '',
             'src/commands/docs-layout/checked.ts':
-                "import { runTool } from '../../../lint/kit/checker/tool-run.js';\nconst depcruise = createRequire(import.meta.url).resolve('dependency-cruiser');\nconst plugin = require.resolve('prettier-plugin-astro');\nconst checker = createRequire(import.meta.url).resolve('#checker');\n",
+                "import { runTool } from '../../../lint/kit/checker/tool-run.js';\nconst depcruise = createRequire(import.meta.url).resolve('dependency-cruiser');\nconst plugin = require.resolve('@astrojs/check');\nconst checker = createRequire(import.meta.url).resolve('#checker');\n",
             'src/commands/shared/doctor.command.ts': '',
             'src/drivers/run.ts': "import { spawn } from 'node:child_process';\n",
             'src/drivers/knip/knip.ts':
@@ -69,7 +69,7 @@ describe('srcLayoutFindings', () => {
             "src/commands/build/build.command.ts  src-layout  found: `src/commands/build/build.command.ts` resolves a tool's binary",
             'src/commands/docs-layout/checked.ts  src-layout  found: `src/commands/docs-layout/checked.ts` spawns a process through `../../../lint/kit/checker/tool-run.js`',
             'src/commands/docs-layout/checked.ts  src-layout  found: `src/commands/docs-layout/checked.ts` imports `dependency-cruiser`, the package of the tool src/drivers/dependency-cruiser/ drives',
-            'src/commands/docs-layout/checked.ts  src-layout  found: `src/commands/docs-layout/checked.ts` imports `prettier-plugin-astro`, the package of the tool src/drivers/prettier/ drives',
+            'src/commands/docs-layout/checked.ts  src-layout  found: `src/commands/docs-layout/checked.ts` imports `@astrojs/check`, the package of the tool src/drivers/astro/ drives',
             'src/commands/docs-layout/docs-layout.command.ts  src-layout  found: `src/commands/docs-layout/docs-layout.command.ts` spawns a process through `node:child_process`',
             "src/commands/docs-layout/docs-layout.command.ts  src-layout  found: `src/commands/docs-layout/docs-layout.command.ts` resolves a tool's binary",
             "src/drivers/knip/knip.ts  src-layout  found: `src/drivers/knip/knip.ts` imports `src/drivers/oxlint/oxlint.ts`, another tool's driver",

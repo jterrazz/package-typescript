@@ -157,7 +157,7 @@ jobs:
 | Pass                             | Tool                        | When it runs                                                                                                                   |
 | -------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | Config (one file)                | the config gate             | always (check and fix; `--fix` writes the derived files)                                                                       |
-| TypeScript Check                 | tsc (TypeScript 7, Go)      | always; in a workspace, once per member, each by its own `tsconfig.json`                                                       |
+| TypeScript Check                 | tsrs (TypeScript 7)         | always; in a workspace, once per member, each by its own `tsconfig.json`                                                       |
 | Oxlint Check                     | oxlint (`--type-aware`)     | always (judged by the ratchet's `typescript` section where there is one)                                                       |
 | Oxfmt Check                      | oxfmt (Rust)                | always                                                                                                                         |
 | Gitignore (artefacts)            | the artefact gate           | check: project or ancestor `.gitignore`; fix: project's own                                                                    |
@@ -166,7 +166,7 @@ jobs:
 | Docs (layout)                    | the manual gate             | check: at a repository root (a `.git` beside the project)                                                                      |
 | Publish (packaging)              | publint + attw + a build    | per unit that declares a `library` or a `cli` and is not `private`                                                             |
 | Architecture (layer map)         | dependency-cruiser          | per unit with a `studio.config.ts`, a `.dependency-cruiser.*` or a hexagonal `src/` (check and fix; `--fix` re-records a fall) |
-| Astro (check + format)           | astro check + prettier      | per unit that declares the `astro` platform (check and fix)                                                                    |
+| Astro Check                      | astro check                 | per unit that declares the `astro` platform (check and fix)                                                                    |
 | Suppressions (directives)        | the suppression gate        | always (check and fix; `--fix` settles two spellings)                                                                          |
 | Comments (styles, scripts, YAML) | the comment gate            | a tree holding a style sheet, a script, a Makefile, a Dockerfile or a YAML file (check only: `fix` never deletes a comment)    |
 | Markdown (prose)                 | rumdl + the prose gate      | always (check and fix; `--fix` runs rumdl's own fixes)                                                                         |
@@ -191,7 +191,7 @@ A repository that holds no code to build, type or lint (a Helm and Ansible infra
 | Docs (layout)                    | runs    | every repository carries a manual in the same cut                                                                                                                                       |
 | Publish (packaging)              | skipped | nothing is published to npm                                                                                                                                                             |
 | Architecture (layer map)         | skipped | there is no import graph                                                                                                                                                                |
-| Astro (check + format)           | skipped | there is no site                                                                                                                                                                        |
+| Astro Check                      | skipped | there is no site                                                                                                                                                                        |
 | Suppressions (directives)        | skipped | there are no lint directives                                                                                                                                                            |
 | Comments (styles, scripts, YAML) | runs    | its scripts, workflows and values files are the files where comments live; a comment states its kind or goes                                                                            |
 | Markdown (prose)                 | runs    | the manual and the README are most of what it holds, and rumdl owns their layout where oxfmt does not run                                                                               |
@@ -382,7 +382,7 @@ A `DocsTree` is a plain description of one repository: the paths under `docs/`, 
 
 ## The Oxlint pass
 
-`--type-aware` is passed explicitly and unconditionally. The rules it unlocks are the ones no syntactic linter can express, and a flag that is only sometimes passed is a rule set that is only sometimes enforced. Those rules run in `tsgolint`, a separate binary oxlint looks up on PATH; `oxlint-tsgolint` is a dependency of this package, and the command puts the directory holding it in front of PATH for its own children, so a consumer never installs or configures anything.
+`--type-aware` is passed explicitly and unconditionally. The rules it unlocks are the ones no syntactic linter can express, and a flag that is only sometimes passed is a rule set that is only sometimes enforced. Oxlint runs them in `tsrs-lint`. Each invocation receives the path to the launcher from the pinned `tsrs` package and `TSRS_FAST=0`.
 
 The linter is handed the project's files it parses rather than the directory, the same sweep every tree gate reads: every file git does not ignore (tracked, or new and not yet added) and nothing git ignores. A new module is linted before anyone runs `git add`, and a local data folder the gates must not read belongs in `.gitignore`, so the CLI, CI, the baseline and the editor judge one tree. Outside a git checkout the sweep walks the disk. The profiles' own ignores and the roots declared verbatim still apply on top. A sweep that refused an answer hands the linter the directory instead, so a gate never goes silent on a read it did not make, and the derived oxlint config carries the roots declared verbatim as its own ignores, in `check` and in both runs of `fix`: without them, the directory's walk would lint and fix what the repository declared kept as written.
 
@@ -607,21 +607,15 @@ Why the two `composition/` boundaries hold, and how the entry and a runner build
 
 ### What the pass needs from the tree
 
-`dependency-cruiser` declares a `typescript <7` peer, and this tree satisfies it: the ordinary `typescript` dependency here is the ^6 JavaScript compiler API that perfectionist already needs ([Architecture](../concepts/architecture.md)). That is also why the TS7 Go compiler stays out of `node_modules` under the name `typescript`.
+`dependency-cruiser` declares a `typescript <7` peer, and this tree satisfies it: the ordinary `typescript` dependency here is the ^6 JavaScript compiler API that perfectionist already needs ([Architecture](../concepts/architecture.md)).
 
 The cruise leaves out the ground a test stands on and `.artifacts/`, the output of a run: a `make check` writes there while the pass reads, and a module that vanishes between two reads would be an ENOENT, never a finding.
 
-## The Astro (check + format) pass
+## The Astro Check pass
 
-`.astro` is the one file shape oxfmt does not parse, and `astro check` is the only checker that reads a template's frontmatter. So in every unit that declares the `astro` platform (the root, or a workspace member) the pass runs both there: the unit's own `astro check`, and `prettier` over every `.astro` file under it.
+The Astro pass runs each site’s own `astro check` over its templates. Oxfmt reads and writes `.astro` files in the same pass as other sources, using the same project config.
 
 `astro check` reads the templates alone: it is handed a tsconfig, derived into `.artifacts/astro/`, that extends the unit's own and whose root files are its `.astro` files, so a template still type-checks against the modules it imports while a module's own error is reported once, by the TypeScript Check pass, never twice. Both passes read the module types `astro sync` writes into `.astro/` (`astro:content`, `astro:middleware`), which git ignores and a fresh clone lacks, and so does the Oxlint Check, whose type-aware rules resolve types as the compiler does and would judge a value of a missing module `error` typed, and the Oxlint Fix, whose type-aware fixers would rewrite by that `error` type or skip a fix the real one calls for. So in every such unit `astro sync` runs once per run, before any of them reads them, and a failed sync fails each with its report, a fix applying none of its fixes; the route types `react-router typegen` writes are generated once the same way, before the TypeScript Check and the Oxlint Check or Fix read them. The Knip pass is handed, as entries, the local modules the unit's Astro config loads by an `entrypoint` path (an image service, a renderer), which knip's Astro plugin does not read.
-
-**`prettier` and `prettier-plugin-astro` are dependencies of THIS package**, with a config derived from the oxfmt values: 100 columns, 4 spaces, single quotes, trailing commas everywhere.
-
-The plugin is handed to prettier as a resolved path rather than as a name in the config, because prettier resolves a plugin name from the working directory, and the working directory is the consumer's, which is precisely the project that no longer declares it.
-
-Both halves run in `fix` too: prettier writes, `astro check` is read-only wherever it runs. The pass speaks on success in fix mode alone, because there it rewrote files the operator owns.
 
 ## The drift report
 

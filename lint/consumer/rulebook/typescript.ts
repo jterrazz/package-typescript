@@ -9,7 +9,7 @@ import {
 } from '../../kit/compiler/decision.js';
 import type { Stated } from '../../kit/compiler/decision.js';
 
-// invariant: every rule tsgolint runs is decided, nursery included, so a tsgolint release never adds an unnamed check.
+// invariant: every rule tsrs-lint runs is decided, nursery included, so a tsrs-lint release never adds an unnamed check.
 
 const NURSERY_SINCE = '11.0.0';
 
@@ -96,7 +96,6 @@ export default fragment({
                 'no-floating-promises',
                 'no-for-in-array',
                 'no-implied-eval',
-                'no-meaningless-void-operator',
                 'no-misused-promises',
                 'no-misused-spread',
                 'no-mixed-enums',
@@ -159,6 +158,10 @@ export default fragment({
             },
             '11.0.0',
         ),
+        'typescript/no-meaningless-void-operator': unsafeFix(
+            typeAware(),
+            'strips `void` from a parameter read, leaving a bare expression that no-unused-expressions refuses',
+        ),
         'typescript/no-confusing-void-expression': unsafeFix(
             typeAware(),
             'wraps a returned promise, after which nothing awaits it',
@@ -191,8 +194,10 @@ export default fragment({
             { ignorePrimitives: { boolean: true } },
         ]),
         'typescript/method-signature-style': on(['property']),
-        // outside: nursery upstream, decided because tsgolint runs it.
+        // outside: nursery upstream, decided because tsrs-lint runs it.
         'typescript/prefer-optional-chain': { ...typeAware(), since: NURSERY_SINCE },
+        'typescript/no-unsafe-class-instance-assignment': { ...typeAware(), since: '12.5.0' },
+        'typescript/no-unsafe-enum-assignment': { ...typeAware(), since: '12.5.0' },
         'typescript/return-await': typeAware(['always']),
         'typescript/switch-exhaustiveness-check': {
             ...typeAware([
