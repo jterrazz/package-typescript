@@ -1,11 +1,11 @@
-import { existsSync, realpathSync } from 'node:fs';
-import { basename, delimiter, dirname } from 'node:path';
+import { basename } from 'node:path';
 import process from 'node:process';
 
 import { OXLINT_CONFIG_NAMES } from '../../../lint/kit/project/editor-config-names.js';
 import { binaryIn, HOISTED_BESIDE_PACKAGE } from '../../../lint/kit/project/package-root.js';
 import { editorConfigOf } from '../editor-config.js';
 import type { ToolConfig } from '../editor-config.js';
+import { packageBinary } from '../package-binary.js';
 import { run } from '../run.js';
 
 export const oxlintBinary = (fallbackBin = HOISTED_BESIDE_PACKAGE): string =>
@@ -14,16 +14,13 @@ export const oxlintBinary = (fallbackBin = HOISTED_BESIDE_PACKAGE): string =>
 export const oxlintConfig = (): ToolConfig =>
     editorConfigOf(OXLINT_CONFIG_NAMES, 'dist/oxlint-standin.js');
 
-/** `path` with the folder of `tsgolint` first, where oxlint looks for the type-aware linter: unchanged where `tsgolint` is a bare name or a path no file holds. */
-export function pathWithTsgolint(tsgolint: string, path: string | undefined): string | undefined {
-    return tsgolint.includes('/') && existsSync(tsgolint)
-        ? `${realpathSync(dirname(tsgolint))}${delimiter}${path ?? ''}`
-        : path;
-}
-
-/** Puts the tsgolint oxlint's type-aware rules spawn first on the PATH, where oxlint looks for it. */
-export function withTsgolintOnPath(fallbackBin = HOISTED_BESIDE_PACKAGE): void {
-    process.env.PATH = pathWithTsgolint(binaryIn('tsgolint', fallbackBin), process.env.PATH);
+// outside: oxlint names its backend override after the original linter. A strict install can keep tsrs out of the project's PATH.
+function lintEnvironment(): NodeJS.ProcessEnv {
+    return {
+        ...process.env,
+        OXLINT_TSGOLINT_PATH: packageBinary('tsrs', 'tsrs-lint'),
+        TSRS_FAST: '0',
+    };
 }
 
 /** Lints with `args`, the config's arguments, the caller's and the targets, its report appended to `log`. */
@@ -32,7 +29,11 @@ export async function linted(
     args: readonly string[],
     log: string,
 ): Promise<number> {
-    return await run(binary, args, { stderr: 'stdout', stdout: { append: true, path: log } });
+    return await run(binary, args, {
+        env: lintEnvironment(),
+        stderr: 'stdout',
+        stdout: { append: true, path: log },
+    });
 }
 
 /** Applies the fixes under `wrapper`, the config that turns the unsafe fixers off, which oxlint must not lint itself. */
@@ -57,6 +58,7 @@ export async function suppressionsRecorded(
 ): Promise<void> {
     for (const recording of ['--suppress-all', '--prune-suppressions']) {
         await run(binary, [...config, '--type-aware', recording, ...targets], {
+            env: lintEnvironment(),
             stderr: 'ignore',
             stdout: 'ignore',
         });

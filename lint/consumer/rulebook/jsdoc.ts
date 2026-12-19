@@ -1,4 +1,4 @@
-import { allOn, fragment, off } from '../../kit/compiler/decision.js';
+import { allOn, fragment, off, on } from '../../kit/compiler/decision.js';
 
 // invariant: JSDoc is never required (TypeScript carries the types), but a block that is written must be well formed.
 const BY_TYPESCRIPT = {
@@ -32,6 +32,16 @@ export default fragment({
             ].map((rule) => `jsdoc/${rule}`),
         ),
 
+        'jsdoc/no-bad-blocks': { ...on(), since: '12.5.0' },
+        'jsdoc/require-asterisk-prefix': { ...on(), since: '12.5.0' },
+        'jsdoc/require-hyphen-before-param-description': off(
+            {
+                by: 'docs/reference/lint-presets.md allows a parameter description to follow its name directly.',
+                kind: 'convention',
+            },
+            '12.5.0',
+        ),
+        'jsdoc/require-template-description': off(BY_TYPESCRIPT, '12.5.0'),
         'jsdoc/require-param': off({
             by: 'TypeScript: a parameter is documented by its type, and a description is optional prose',
             kind: 'covered',

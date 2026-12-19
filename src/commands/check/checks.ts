@@ -154,7 +154,7 @@ async function reported(
         ...labelled('Docs (layout)', docs),
         ...labelled('Publish (packaging)', publish),
         ...labelled('Architecture (layer map)', architecture, fix),
-        ...labelled('Astro (check + format)', astro, fix),
+        ...labelled('Astro Check', astro),
         ...labelled('Suppressions (directives)', suppressions, fix),
         ...labelled('Comments (styles, scripts, YAML)', comments, fix),
         ...labelled('Markdown (prose)', markdown, fix),

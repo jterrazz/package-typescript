@@ -6,6 +6,7 @@ import { describe, expect, test } from 'vitest';
 import { onlyPasses } from '../__setup__/check-passes.js';
 import { git, repository } from '../__setup__/repository.js';
 import { cli } from '../cli.specification.js';
+import { pathWithoutGitleaks } from './__setup__/scanner.js';
 
 function selected(passes: Record<string, null | string> = {}) {
     return cli.with({ env: passes });
@@ -23,7 +24,10 @@ const names = (makefile?: 'four' | 'more' | 'six') => {
 
 const TREE_PASSES = onlyPasses('suppressions', 'markdown', 'names', 'secrets');
 
-const GATES = onlyPasses('oxlint', 'markdown', 'names', 'secrets');
+const GATES = {
+    ...onlyPasses('oxlint', 'markdown', 'names', 'secrets'),
+    PATH: pathWithoutGitleaks(),
+};
 
 function dataFolder(workdir: string): void {
     mkdirSync(join(workdir, 'data'));

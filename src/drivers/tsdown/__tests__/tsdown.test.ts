@@ -1,11 +1,11 @@
-import { execFileSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import process from 'node:process';
 import { describe, expect, test } from 'vitest';
 
-import { emitterScript, scopedTsconfig, tsdownConfig, watchArguments } from '../tsdown.js';
+import { scopedTsconfig, tsdownConfig, watchArguments } from '../tsdown.js';
 import type { TsdownStep } from '../tsdown.js';
 
 describe('tsdown', () => {
@@ -29,33 +29,6 @@ describe('tsdown', () => {
         ]);
     });
 
-    test('emitterScript — runs the compiler on what the generator hands it, the scoped tsconfig last, each path read whole', () => {
-        // Given - a compiler that prints its arguments, in a folder whose name holds a space and a quote
-        const folder = mkdtempSync(join(tmpdir(), "emitter it's-"));
-        const compiler = join(folder, 'tsc');
-        writeFileSync(compiler, '#!/bin/sh\nprintf "%s\\n" "$@"\n', { mode: 0o755 });
-        const emitter = join(folder, 'emitter');
-        writeFileSync(emitter, emitterScript(compiler, join(folder, 'tsconfig.0.json')), {
-            mode: 0o755,
-        });
-
-        // When - the generator runs it as its compiler
-        const printed = execFileSync(emitter, ['-p', '/work/lib/tsconfig.json', '--noCheck'], {
-            encoding: 'utf8',
-        });
-        rmSync(folder, { force: true, recursive: true });
-
-        // Then - its arguments reach the compiler unchanged, followed by the scoped tsconfig
-        expect(printed.split('\n')).toStrictEqual([
-            '-p',
-            '/work/lib/tsconfig.json',
-            '--noCheck',
-            '-p',
-            join(folder, 'tsconfig.0.json'),
-            '',
-        ]);
-    });
-
     test("scopedTsconfig — extends the project's tsconfig over the step's entries alone, and writes no build info", () => {
         // Given - a step of two entries
         const scoped = scopedTsconfig('/work/lib', {
@@ -65,7 +38,12 @@ describe('tsdown', () => {
 
         // Then - the project's options, those two files, nothing its include would add
         expect(scoped).toStrictEqual({
-            compilerOptions: { incremental: false },
+            compilerOptions: {
+                declaration: true,
+                declarationMap: true,
+                incremental: false,
+                rootDir: '/work/lib',
+            },
             extends: '/work/lib/tsconfig.json',
             files: ['/work/lib/src/index.ts', '/work/lib/src/index.register.ts'],
             include: [],
@@ -86,9 +64,10 @@ describe('tsdown', () => {
             sourcemap: true,
         };
         const declarations = {
-            generator: 'tsgo',
-            tsconfig: '/work/lib/tsconfig.json',
-            tsgo: { path: '/work/lib/.artifacts/typescript-x/tsc.0' },
+            generator: 'tsrs',
+            tsconfig: '/work/lib/.artifacts/typescript-x/tsconfig.0.json',
+            tsrs: { moduleUrl: import.meta.resolve('tsrs') },
+            typecheck: true,
         } as const;
         const folder = mkdtempSync(join(tmpdir(), 'tsdown-config-'));
         const config = join(folder, 'tsdown.config.mjs');

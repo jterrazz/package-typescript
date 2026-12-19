@@ -60,7 +60,7 @@ describe('resolution', () => {
               suppressions                        0
               .studio/oxlint-suppressions.json    nothing held
               .studio/baseline.json › typescript  nothing held
-              tool versions                       tsc (Go) absent, oxlint absent, oxfmt absent, oxlint-tsgolint absent, knip absent, dependency-cruiser absent, ls-lint absent, rumdl absent
+              tool versions                       tsrs absent, oxlint absent, oxfmt absent, knip absent, dependency-cruiser absent, ls-lint absent, rumdl absent
 
              END  Finalizing quality checks
 

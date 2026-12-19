@@ -8,7 +8,12 @@ import { NEVER_BUNDLED_SOURCE } from '../../../lint/kit/project/build-steps.js';
 import { binaryIn } from '../../../lint/kit/project/package-root.js';
 import { handOver, run } from '../run.js';
 
-type Declarations = { generator: 'tsgo'; tsconfig: string; tsgo: { path: string } };
+type Declarations = {
+    generator: 'tsrs';
+    tsconfig: string;
+    tsrs: { moduleUrl: string };
+    typecheck: true;
+};
 
 export type TsdownStep = Omit<BuildStep, 'dts'> & { dts: Declarations | false };
 
@@ -16,20 +21,17 @@ function tsdown(project: string): string {
     return binaryIn('tsdown', join(project, 'node_modules/.bin'));
 }
 
-const quoted = (text: string): string => `'${text.replaceAll("'", String.raw`'\''`)}'`;
-
-/** The script the declaration generator runs as its compiler: the compiler, on the project's own options over the step's entries alone. */
-export function emitterScript(compiler: string, scoped: string): string {
-    // outside: the generator hands the compiler the project's tsconfig with `-p`, and the compiler reads the last `-p` it is handed
-    return `#!/bin/sh\nexec ${quoted(compiler)} "$@" -p ${quoted(scoped)}\n`;
-}
-
 /** The tsconfig a step's declarations are emitted by: the project's, over the files the step's entries import and no other. */
 export const scopedTsconfig = (
     project: string,
     entry: Readonly<Record<string, string>>,
 ): Record<string, unknown> => ({
-    compilerOptions: { incremental: false },
+    compilerOptions: {
+        declaration: true,
+        declarationMap: true,
+        incremental: false,
+        rootDir: project,
+    },
     extends: join(project, 'tsconfig.json'),
     files: Object.values(entry).map((source) => join(project, source)),
     include: [],
@@ -38,7 +40,7 @@ export const scopedTsconfig = (
 // invariant: the declarations are emitted by the compiler `check` type-checks with, from the project's options over what the step's entries import: emitting the whole tsconfig would emit, and refuse, the declarations of its tests.
 function declared(
     steps: readonly BuildStep[],
-    { compiler, project, scratch }: { compiler: string; project: string; scratch: string },
+    { project, scratch }: { project: string; scratch: string },
 ): TsdownStep[] {
     return steps.map((step, index) => {
         if (!step.dts) {
@@ -46,21 +48,20 @@ function declared(
         }
         const scoped = join(scratch, `tsconfig.${index}.json`);
         writeFileSync(scoped, `${JSON.stringify(scopedTsconfig(project, step.entry))}\n`);
-        const emitter = join(scratch, `tsc.${index}`);
-        writeFileSync(emitter, emitterScript(compiler, scoped), { mode: 0o755 });
 
         return {
             ...step,
             dts: {
-                generator: 'tsgo',
-                tsconfig: join(project, 'tsconfig.json'),
-                tsgo: { path: emitter },
+                generator: 'tsrs',
+                tsconfig: scoped,
+                tsrs: { moduleUrl: import.meta.resolve('tsrs') },
+                typecheck: true,
             },
         };
     });
 }
 
-// outside: the generator warns on every build that the native compiler's API is experimental, and logs nothing else; it is handed the compiler's command line, never that API, so its log is dropped.
+// outside: the generator warns on every build that the tsrs API is experimental. Only its errors reach the build log.
 const QUIET_GENERATOR = `const logger = { error: console.error, info() {}, warn() {} };\n`;
 
 /** The config tsdown is handed: the steps, each one's declarations emitted by the compiler on its scoped tsconfig. */
@@ -69,10 +70,7 @@ export function tsdownConfig(steps: readonly TsdownStep[]): string {
     return `${QUIET_GENERATOR}${NEVER_BUNDLED_SOURCE}\nconst steps = ${JSON.stringify(steps, null, 4)};\nexport default steps.map(({ deps, ...step }) => ({\n    ...step,\n    ...(deps === undefined ? {} : { deps: { neverBundle: neverBundled(deps.neverBundle) } }),\n    ...(step.dts === false ? {} : { dts: { ...step.dts, logger } }),\n}));\n`;
 }
 
-function written(
-    steps: readonly BuildStep[],
-    where: { compiler: string; project: string; scratch: string },
-): string {
+function written(steps: readonly BuildStep[], where: { project: string; scratch: string }): string {
     const config = join(where.scratch, 'tsdown.config.mjs');
     writeFileSync(config, tsdownConfig(declared(steps, where)));
 
@@ -87,17 +85,13 @@ async function inProjectScratch<T>(
     return await inScratch(work, join(project, ARTIFACTS));
 }
 
-export async function builtFrom(
-    steps: readonly BuildStep[],
-    project: string,
-    compiler: string,
-): Promise<number> {
+export async function builtFrom(steps: readonly BuildStep[], project: string): Promise<number> {
     return await inProjectScratch(
         project,
         async (scratch) =>
             await run(tsdown(project), [
                 '--config',
-                written(steps, { compiler, project, scratch }),
+                written(steps, { project, scratch }),
                 '--cwd',
                 project,
             ]),
@@ -118,14 +112,14 @@ export const watchArguments = (config: string, project: string, runs: boolean): 
 export async function watched(
     steps: readonly BuildStep[],
     project: string,
-    { compiler, run: runs }: { compiler: string; run: boolean },
+    { run: runs }: { run: boolean },
 ): Promise<number> {
     return await inProjectScratch(
         project,
         async (scratch) =>
             await handOver(
                 tsdown(project),
-                watchArguments(written(steps, { compiler, project, scratch }), project, runs),
+                watchArguments(written(steps, { project, scratch }), project, runs),
                 project,
             ),
     );

@@ -1,7 +1,7 @@
-import type { Diagnostic } from '@typescript/native/sync';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import type { Diagnostic } from 'tsrs/sync';
 import { describe, expect, onTestFinished, test } from 'vitest';
 
 import { errorsOf, headline, nativeProject, programErrors, programOf } from '../native-project.js';

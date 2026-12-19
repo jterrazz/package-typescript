@@ -12,7 +12,5 @@ runs:
       files:
           dist/index.d.ts:
               equals: |-
-                  //#region src/index.d.ts
                   export declare const answer: number;
-                  //#endregion
                   //# sourceMappingURL=index.d.ts.map

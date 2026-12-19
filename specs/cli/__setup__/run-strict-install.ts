@@ -82,14 +82,14 @@ function resolvesFrom(directory: string, tool: string): boolean {
     return probe.status === 0;
 }
 
-// hazard: the consumer root lies outside the checkout, so oxlint finds `tsgolint` only where it is named.
+// hazard: the consumer root lies outside the checkout, so oxlint finds `tsrs-lint` only where it is named.
 function runHere(command: string, args: readonly string[]): number {
     return (
         spawnSync(command, args, {
             cwd: root,
             env: {
                 ...process.env,
-                OXLINT_TSGOLINT_PATH: join(REPOSITORY, 'node_modules/.bin/tsgolint'),
+                OXLINT_TSGOLINT_PATH: join(REPOSITORY, 'node_modules/.bin/tsrs-lint'),
             },
             stdio: 'inherit',
         }).status ?? 1

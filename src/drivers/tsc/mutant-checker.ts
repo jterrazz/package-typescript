@@ -1,8 +1,8 @@
-import { isStringLiteralLikeNode } from '@typescript/native/ast/is';
-import type { Diagnostic, Program } from '@typescript/native/sync';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import process from 'node:process';
+import { isStringLiteralLikeNode } from 'tsrs/ast/is';
+import type { Diagnostic, Program } from 'tsrs/sync';
 
 import { invariant, refusal } from '../../../lint/kit/catalogue/lesson.js';
 import { heldApart } from '../../../lint/kit/project/priced-apart.js';

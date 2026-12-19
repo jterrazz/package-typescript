@@ -20,7 +20,6 @@ import {
 } from '../../../drivers/knip/settings.js';
 import { fixedUnder } from '../../../drivers/oxlint/oxlint.js';
 import type { FixScope } from '../../../drivers/oxlint/unsafe-fixers.js';
-import { astroFormatted } from '../../../drivers/prettier/prettier.js';
 import { typeChecked } from '../../../drivers/tsc/tsc.js';
 import {
     astroSyncedOnce,
@@ -243,13 +242,7 @@ async function astroRun(check: Check, unit: string, log: string): Promise<number
     if ((await astroSyncedOnce(check, unit, log)) !== 0) {
         return 1;
     }
-    const checked = await astroChecked(unit, log);
-    const formatted = await astroFormatted(
-        { binary: check.tools.prettier, plugin: check.tools.prettierAstroPlugin },
-        { fix: check.fix, log, unit },
-    );
-
-    return checked === 0 && formatted === 0 ? 0 : 1;
+    return await astroChecked(unit, log);
 }
 
 async function astroRuns(check: Check, units: readonly string[], log: string): Promise<number> {

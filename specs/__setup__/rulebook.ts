@@ -13,14 +13,14 @@ import { resolve } from 'node:path';
 import { isRecord, parsedJson } from './parsed-json.js';
 import { newDirectory } from './temporary-directory.js';
 
-// hazard: on oxlint 1.83, `--type-aware` walks up for `node_modules/.bin/tsgolint`, or every type-aware rule
+// hazard: on oxlint 1.98, `--type-aware` walks up for `node_modules/.bin/tsrs-lint`, or every type-aware rule
 // silently skips; and a symlinked `node_modules` under `oxlint --fix .` rewrites the real dependency tree,
 // so the sandbox links two entries and every run names its files.
 
 const REPOSITORY = resolve(import.meta.dirname, '../..');
 const OXLINT = resolve(REPOSITORY, 'node_modules/.bin/oxlint');
 const OXFMT = resolve(REPOSITORY, 'node_modules/.bin/oxfmt');
-const TSC = resolve(REPOSITORY, 'node_modules/.bin/tsc');
+const TSC = resolve(REPOSITORY, 'node_modules/.bin/tsrs');
 
 export const PROFILES = Object.freeze([
     { name: 'node', tsconfig: 'node' },
@@ -83,8 +83,8 @@ export function sandbox(
     cpSync(fixture, path, { recursive: true });
     mkdirSync(resolve(path, 'node_modules/.bin'), { recursive: true });
     symlinkSync(
-        resolve(REPOSITORY, 'node_modules/.bin/tsgolint'),
-        resolve(path, 'node_modules/.bin/tsgolint'),
+        resolve(REPOSITORY, 'node_modules/.bin/tsrs-lint'),
+        resolve(path, 'node_modules/.bin/tsrs-lint'),
     );
     symlinkSync(
         resolve(REPOSITORY, 'node_modules/@types'),

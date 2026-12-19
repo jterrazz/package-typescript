@@ -1,7 +1,7 @@
-import { API } from '@typescript/native/sync';
-import type { Diagnostic, Program, Snapshot } from '@typescript/native/sync';
 import { existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { API } from 'tsrs/sync';
+import type { Diagnostic, Program, Snapshot } from 'tsrs/sync';
 
 import { invariant } from '../../../lint/kit/catalogue/lesson.js';
 import { objectOf } from '../../../lint/kit/project/json.js';

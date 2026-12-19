@@ -1,7 +1,7 @@
 import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-function stubbed(workdir: string, sync: readonly string[]): void {
+function stubbed(workdir: string, sync: readonly string[], check = 0): void {
     const binaries = join(workdir, 'node_modules/.bin');
     mkdirSync(binaries, { recursive: true });
     writeFileSync(
@@ -12,7 +12,7 @@ function stubbed(workdir: string, sync: readonly string[]): void {
             ...sync,
             'fi',
             'echo "astro-check-ran"',
-            'exit 0',
+            `exit ${String(check)}`,
             '',
         ].join('\n'),
     );
@@ -30,4 +30,8 @@ export function astroStub(workdir: string): void {
 
 export function astroStubFailingSync(workdir: string): void {
     stubbed(workdir, ['    echo "astro-sync-failed"', '    exit 1']);
+}
+
+export function astroStubFailingCheck(workdir: string): void {
+    stubbed(workdir, ['    exit 0'], 1);
 }
