@@ -1,12 +1,15 @@
 // outside: a member is a directory matching a glob AND holding a package.json, as the package managers rule.
 
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import type { Dirent } from 'node:fs';
-import { join, relative, resolve, sep } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 
+import { GO_GROUND_FOLDER, isGroundFolder } from './ground.js';
 import { MEMBER_DEPTH, readManifest, workspacePatterns } from './manifest.js';
 
 const SKIPPED = new Set(['dist', 'node_modules']);
+
+const GIT = '.git';
 
 function toPattern(glob: string): RegExp {
     const escaped = glob
@@ -86,7 +89,13 @@ export function workspaceMembers(root = '.'): string[] {
         }
 
         for (const entry of entries) {
-            if (!entry.isDirectory() || entry.name.startsWith('.') || SKIPPED.has(entry.name)) {
+            if (
+                !entry.isDirectory() ||
+                entry.name.startsWith('.') ||
+                SKIPPED.has(entry.name) ||
+                isGroundFolder(entry.name) ||
+                entry.name === GO_GROUND_FOLDER
+            ) {
                 continue;
             }
 
@@ -95,7 +104,6 @@ export function workspaceMembers(root = '.'): string[] {
 
             if (patterns.some((pattern) => pattern.test(path)) && readManifest(child) !== null) {
                 members.add(path);
-                continue;
             }
 
             walk(child, depth + 1);
@@ -105,4 +113,40 @@ export function workspaceMembers(root = '.'): string[] {
     walk(absolute, 0);
 
     return [...members].toSorted();
+}
+
+// invariant: a member's files end where the folder of a member it holds begins, and `members` lists a member before the ones it holds.
+export const memberOwning = (members: readonly string[], path: string): string | undefined =>
+    members.findLast((member) => path.startsWith(`${member}/`));
+
+/** The members a member's folder holds, each named from that folder. */
+export const membersInside = (members: readonly string[], member: string): string[] =>
+    members
+        .filter((inner) => inner.startsWith(`${member}/`))
+        .map((inner) => inner.slice(member.length + 1));
+
+// invariant: a member lists no member of its own, and the ones its folder holds are listed by the workspace it belongs to, the first ancestor whose list names it.
+/** The members a unit's folder holds, named from it: a workspace root's own list, and for a member the ones its workspace lists inside it. */
+// Stryker disable next-line StringLiteral: resolve reads an empty root as the working folder, as it reads a dot
+export function membersHeldBy(root = '.'): string[] {
+    const absolute = resolve(root);
+    const own = workspaceMembers(absolute);
+    if (own.length > 0) {
+        return own;
+    }
+    let ancestor = dirname(absolute);
+    // invariant: a repository is where a workspace ends, so the walk up stops at the first folder holding `.git`, and a workspace above it is another project's.
+    while (!existsSync(join(absolute, GIT)) && ancestor !== dirname(ancestor)) {
+        const members = workspaceMembers(ancestor);
+        const unit = relative(ancestor, absolute).split(sep).join('/');
+        if (members.includes(unit)) {
+            return membersInside(members, unit);
+        }
+        if (existsSync(join(ancestor, GIT))) {
+            break;
+        }
+        ancestor = dirname(ancestor);
+    }
+
+    return [];
 }

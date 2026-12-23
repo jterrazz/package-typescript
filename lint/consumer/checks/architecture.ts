@@ -13,7 +13,7 @@ import { isJsonObject, listOf, objectOf, textOf } from '../../kit/project/json.j
 import { isChapterAnchor, presetLesson } from '../../kit/project/preset.js';
 import type { ArchitectureRule } from '../../kit/project/preset.js';
 import { DEPENDENCY_CRUISER_CONFIGS, SETTINGS_FILE } from '../../kit/project/studio-config.js';
-import { workspaceMembers } from '../../kit/project/workspace-members.js';
+import { membersHeldBy } from '../../kit/project/workspace-members.js';
 import { hexagonalMapOf } from './architecture.hexagonal.js';
 import { uncruisedOf, unitPrefixOf } from './architecture.units.js';
 
@@ -262,7 +262,7 @@ function cruised(
 
 export const architecture: Pass = Object.freeze({
     async check(context) {
-        const members = workspaceMembers(context.root);
+        const members = membersHeldBy(context.root);
         const declared = await declaredRules(context, members);
         if (declared.problem !== null) {
             return { failed: true, lines: [declared.problem] };

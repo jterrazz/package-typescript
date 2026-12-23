@@ -620,6 +620,7 @@ What a project calls its own parts, swept under the roots where a project keeps 
 | `names/directory-in-kebab-case`    | A directory under a named root is written in kebab-case, a route segment in its framework's grammar.                           |
 | `names/entry-follows-its-grammar`  | The source a published subpath is built from is named index[.<subpath>][.browser].ts, and a bin's <command>.bin.ts.            |
 | `names/bin-is-published`           | A module named <command>.bin is the entry of a bin the package publishes under that command, or that entry's test.             |
+| `names/command-is-an-entry`        | A command a cli declares in typescript.commands is a module of the unit named <command>.bin.ts, which no module imports.       |
 | `names/index-is-an-entry`          | A module named index is the entry of a subpath the package publishes or of a private import it declares, or that entry's test. |
 | `names/export-has-an-entry`        | Every subpath and bin the package publishes as code is compiled by its build, from a source the build names.                   |
 
@@ -638,7 +639,31 @@ The pass reads the `exports`, `imports`, `main` and `bin` targets under the buil
 - `names/entry-follows-its-grammar` refuses an entry named otherwise, at the source.
 - `names/index-is-an-entry` refuses a module under `src/` or `lint/` named `index` that builds nothing the package publishes; its test passes beside the entry it tests. A module that composes others for the package's own code is named for what it composes.
 - `names/export-has-an-entry` refuses a published target the build compiles from no source it names, and, in a package that publishes a build, a bin or a module published from outside it.
-- `names/bin-is-published` refuses a module under `src/` or `lint/` named `<command>.bin` that builds no bin the package publishes.
+- `names/bin-is-published` refuses a module under `src/` or `lint/` named `<command>.bin` that builds no bin the package publishes and is no command the unit declares.
+
+A cli may compile a command itself, with `bun build --compile` for example. The manifest then names that entry nowhere, so declare it in `typescript.commands`, its path from the unit beside what the command is ([Configuration](configuration.md#the-typescript-section)):
+
+```ts
+// studio.config.ts
+import { defineConfig } from '@jterrazz/typescript/config';
+
+export default defineConfig({
+    kind: 'cli',
+    platform: 'bun',
+    typescript: {
+        commands: { 'src/engine/engine.bin.ts': 'the engine the command line starts' },
+    },
+});
+```
+
+That module may then print to its terminal and decide how the process ends, and knip reads it as an entry. The declaration does it, never the name: a module renamed `.bin.ts` and declared nowhere keeps every rule.
+
+`names/command-is-an-entry` refuses a declared command when:
+
+- the unit holds no such file, or the key is a pattern (`*`, `?`, `[`, `{` or `!`), which names no single module;
+- the file is not named `<command>.bin.ts`;
+- another module imports it;
+- the unit is no `cli`.
 
 A package of the family states one more convention, which the gate does not read: a subpath that configures a tool is named for that tool's config file (`./config` is read by `studio.config.ts`, `./oxlint` by `oxlint.config.ts`, `./vitest` by `vitest.config.ts`), so a consumer finds the import in the file named for it.
 

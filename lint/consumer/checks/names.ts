@@ -6,7 +6,8 @@ import { objectOf, parsedObject, stringRecordOf, stringsOf } from '../../kit/pro
 import type { JsonObject } from '../../kit/project/json.js';
 import type { Resolution } from '../../kit/project/preset.js';
 import { SETTINGS_FILE } from '../../kit/project/studio-config.js';
-import { workspaceMembers } from '../../kit/project/workspace-members.js';
+import { memberOwning, workspaceMembers } from '../../kit/project/workspace-members.js';
+import { declaredCommandsOf } from './names.commands.js';
 import { declaredNamesFindings, declaredNamesRules } from './names.declared.js';
 import { entryGrammarOf } from './names.entries.js';
 import { namesFinding } from './names.lessons.js';
@@ -31,6 +32,7 @@ type Disk = Pick<Context, 'exists' | 'read'>;
 type Manifest = JsonObject;
 
 type Settings = {
+    commands: ReturnType<typeof declaredCommandsOf>;
     problem: null | string;
     roots: DeclaredRoots;
     universal: Universal;
@@ -72,11 +74,12 @@ function universalOf(
 function settingsOf({ problem, resolved }: Resolution): Settings {
     const section = resolved.sections.typescript ?? {};
     const universal = universalOf(section, resolved.sections.test ?? {});
+    const commands = declaredCommandsOf(resolved);
     if (problem !== null) {
-        return { problem, roots: NO_DECLARED_ROOTS, universal };
+        return { commands, problem, roots: NO_DECLARED_ROOTS, universal };
     }
 
-    return { ...declaredRootsOf(section), universal };
+    return { commands, ...declaredRootsOf(section), universal };
 }
 
 // outside: the doctrine's water line: a product's vision lives in its brand's wiki and a repository's manual in docs/, never in a root of its own.
@@ -137,7 +140,7 @@ function spineOf(
 
     return [
         ...findings,
-        ...entryGrammarOf(disk, unit, { files, prefix }),
+        ...entryGrammarOf(disk, unit, { commands: settings.commands, files, prefix }),
         ...lintTreeOf(files, { prefix, tree: lint, unit }),
         ...[...roots]
             .toSorted((left, right) => (left < right ? -1 : 1))
@@ -157,8 +160,7 @@ async function spinesOf(
 ): Promise<Finding[]> {
     const { root } = context;
     const members = workspaceMembers(root);
-    const memberOf = (file: string): string | undefined =>
-        members.find((member) => file.startsWith(`${member}/`));
+    const memberOf = (file: string): string | undefined => memberOwning(members, file);
     const memberSettings = await Promise.all(
         members.map(async (member) => settingsOf(await context.config(join(root, member)))),
     );
@@ -171,7 +173,7 @@ async function spinesOf(
         ...members.flatMap((member, index) =>
             spineOf(context, join(root, member), {
                 files: files
-                    .filter((file) => file.startsWith(`${member}/`))
+                    .filter((file) => memberOf(file) === member)
                     .map((file) => file.slice(member.length + 1)),
                 prefix: `${member}/`,
                 settings: memberSettings[index] ?? settings,

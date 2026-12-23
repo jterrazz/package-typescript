@@ -9,6 +9,7 @@ import { unsafeFixers } from './kit/catalogue/decisions.js';
 import { refusal } from './kit/catalogue/lesson.js';
 import { merge, profile } from './kit/compiler/compile.js';
 import { verbatimTreesOf } from './kit/project/byte-for-byte.js';
+import { COMMAND_ENTRY_RULES, commandFilesOf } from './kit/project/command-entries.js';
 import { folderPlatformsOf } from './kit/project/folder-platforms.js';
 import { objectOf } from './kit/project/json.js';
 import { presetLesson } from './kit/project/preset.js';
@@ -16,7 +17,11 @@ import type { Preset, Resolution } from './kit/project/preset.js';
 import type { Platform } from './kit/project/project-kind.js';
 import { projectOxlintOf } from './kit/project/project-oxlint.js';
 import { readConfig, SETTINGS_FILE } from './kit/project/studio-config.js';
-import { isMonorepoRoot, workspaceMembers } from './kit/project/workspace-members.js';
+import {
+    isMonorepoRoot,
+    membersInside,
+    workspaceMembers,
+} from './kit/project/workspace-members.js';
 
 const PLUGIN_PATHS: Readonly<Record<string, string>> = Object.freeze({
     'jterrazz-typescript': createRequire(import.meta.url).resolve('#plugin'),
@@ -64,10 +69,20 @@ function projectOxlint({ problem, resolved }: Resolution): ReturnType<typeof pro
     return own;
 }
 
-const projectOverridesOf = (resolution: Resolution): OxlintOverride[] =>
-    projectOxlint(resolution).overrides.map(({ files, rules }) => ({ files, rules }));
+function projectOverridesOf(resolution: Resolution, folder: string): OxlintOverride[] {
+    const commands = commandFilesOf(objectOf(resolution.resolved.sections.typescript), folder);
 
-function oxlintConfigOf(resolution: Resolution, { withOverrides = true } = {}): OxlintConfig {
+    return [
+        ...(commands.length === 0 ? [] : [{ files: commands, rules: { ...COMMAND_ENTRY_RULES } }]),
+        ...projectOxlint(resolution).overrides.map(({ files, rules }) => ({ files, rules })),
+    ];
+}
+
+function oxlintConfigOf(
+    resolution: Resolution,
+    folder: string,
+    { withOverrides = true } = {},
+): OxlintConfig {
     const { resolved } = resolution;
 
     return merge(
@@ -75,7 +90,7 @@ function oxlintConfigOf(resolution: Resolution, { withOverrides = true } = {}): 
         ...resolved.presets.flatMap(oxlintOf),
         {
             ignorePatterns: verbatimTreesOf(resolved.sections.typescript),
-            overrides: withOverrides ? projectOverridesOf(resolution) : [],
+            overrides: withOverrides ? projectOverridesOf(resolution, folder) : [],
             rules: projectOxlint(resolution).rules,
         },
     );
@@ -123,10 +138,21 @@ function memberScoped(member: string, root: OxlintConfig, own: OxlintConfig): Ox
     ];
 }
 
+// invariant: a member's files end where the folder of a member it holds begins, so no override of the member reaches into one.
+function outsideOf(held: readonly string[], override: OxlintOverride): OxlintOverride {
+    return held.length === 0
+        ? override
+        : { ...override, excludeFiles: [...(override.excludeFiles ?? []), ...held] };
+}
+
 const RESOLVED_BY_TSCONFIG = 'import/extensions';
 
 // invariant: each folder `typescript.platforms` names is linted by its own platform's profile, the unit's presets and own rules on top.
-function withFolderPlatforms(resolution: Resolution, unit: OxlintConfig): OxlintConfig {
+function withFolderPlatforms(
+    resolution: Resolution,
+    directory: string,
+    unit: OxlintConfig,
+): OxlintConfig {
     const { folders, problem: unplaced } = folderPlatformsOf(
         objectOf(resolution.resolved.sections.typescript).platforms,
     );
@@ -148,7 +174,7 @@ function withFolderPlatforms(resolution: Resolution, unit: OxlintConfig): Oxlint
         return memberScoped(
             folder,
             unit,
-            merge(oxlintConfigOf({ ...resolution, resolved: onIt }), kept),
+            merge(oxlintConfigOf({ ...resolution, resolved: onIt }, directory), kept),
         );
     });
 
@@ -157,27 +183,31 @@ function withFolderPlatforms(resolution: Resolution, unit: OxlintConfig): Oxlint
 
 export async function oxlintConfigAt(unit: string): Promise<OxlintConfig> {
     const resolution = await readConfig(unit, basePresetsOf);
-    const root = withFolderPlatforms(resolution, oxlintConfigOf(resolution));
+    const root = withFolderPlatforms(resolution, unit, oxlintConfigOf(resolution, unit));
     // Stryker disable next-line BlockStatement,ConditionalExpression: a unit with no members merges the rulebook's overrides then its own, the order its config already holds, so taking either path for it yields the same config; the early return only spares a second derivation
     if (!isMonorepoRoot(unit)) {
         return root;
     }
     const rulebook = withFolderPlatforms(
         resolution,
-        oxlintConfigOf(resolution, { withOverrides: false }),
+        unit,
+        oxlintConfigOf(resolution, unit, { withOverrides: false }),
     );
-    const members = workspaceMembers(unit).filter((member) =>
-        existsSync(join(unit, member, SETTINGS_FILE)),
-    );
+    const listed = workspaceMembers(unit);
+    const members = listed.filter((member) => existsSync(join(unit, member, SETTINGS_FILE)));
     const scoped = await Promise.all(
         members.map(async (member) => {
-            const read = await readConfig(join(unit, member), basePresetsOf);
-            const own = withFolderPlatforms(read, oxlintConfigOf(read));
+            const folder = join(unit, member);
+            const read = await readConfig(folder, basePresetsOf);
+            const own = withFolderPlatforms(read, folder, oxlintConfigOf(read, folder));
+            const held = membersInside(listed, member).map((inner) => `${member}/${inner}/**`);
 
             return {
                 // Stryker disable next-line ArrayDeclaration: the config a member's folder merges always carries its ignore patterns; the fallback satisfies the optional type
                 ignores: within(member, own.ignorePatterns ?? []),
-                overrides: memberScoped(member, root, own),
+                overrides: memberScoped(member, root, own).map((override) =>
+                    outsideOf(held, override),
+                ),
             };
         }),
     );
@@ -194,7 +224,7 @@ export async function oxlintConfigAt(unit: string): Promise<OxlintConfig> {
             // Stryker disable next-line ArrayDeclaration: the rulebook's config always carries its overrides; the fallback satisfies the optional type
             ...(rulebook.overrides ?? []),
             ...scoped.flatMap(({ overrides }) => overrides),
-            ...projectOverridesOf(resolution),
+            ...projectOverridesOf(resolution, unit),
         ],
     };
 }

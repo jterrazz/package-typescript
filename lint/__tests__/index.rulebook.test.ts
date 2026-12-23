@@ -46,6 +46,12 @@ function rulesSeen(config: Config) {
     };
 }
 
+function printing(config: Config) {
+    return (config.overrides ?? [])
+        .filter(({ rules }) => rules?.['no-console'] === 'off')
+        .map(({ files, rules }) => ({ files, rules }));
+}
+
 describe('index.rulebook', () => {
     test.each(Object.entries(PROFILE_CONFIGS))(
         'the %s profile never lints the ground a spec stands on',
@@ -239,6 +245,93 @@ describe('index.rulebook', () => {
         expect([scoped?.excludeFiles, Object.keys(base ?? {}).includes('globals')]).toStrictEqual([
             ['apps/api/src/generated/**'],
             false,
+        ]);
+    });
+
+    test('oxlintConfigAt — a member’s overrides end where the folder of a member it holds begins, whether that one is configured or not, and a member holding none excludes nothing', async () => {
+        // Given - a member holding a configured member and one with no settings, its preset overriding a rule except in a generated folder, and a member that holds none
+        const root = workspace({
+            'apps/web/package.json': '{ "name": "web", "private": true }\n',
+            'apps/web/studio.config.ts': "export default { kind: 'website', platform: 'react' };\n",
+            'core/extension/package/package.json': '{ "name": "extension", "private": true }\n',
+            'core/extension/package/studio.config.ts':
+                "export default { kind: 'library', platform: 'node' };\n",
+            'core/package.json': '{ "name": "core", "private": true }\n',
+            'core/spec/package.json': '{ "name": "spec", "private": true }\n',
+            'core/studio.config.ts':
+                "export default { kind: 'library', platform: 'bun', presets: [{ name: 'gen', package: 'gen', oxlint: { overrides: [{ files: ['src/**'], excludeFiles: ['src/generated/**'], rules: { 'no-console': 'off' } }] } }] };\n",
+            'package.json':
+                '{ "name": "ws", "private": true, "workspaces": ["apps/*", "core", "core/extension/package", "core/spec"] }\n',
+        });
+
+        // When - the workspace config is built
+        const config = await oxlintConfigAt(root);
+        const overrides = config.overrides ?? [];
+        const base = baseOverrideIn(config);
+        const scoped = overrides.find(({ files }) => files.includes('core/src/**'));
+        const held = ['core/extension/package/**', 'core/spec/**'];
+
+        // Then - every override of the outer member leaves both folders out, after what it excluded itself; the inner member's own follows the outer's, and the members holding none exclude nothing
+        expect({
+            base: base('core')?.excludeFiles,
+            inner: Object.keys(base('core/extension/package') ?? {}).includes('excludeFiles'),
+            order:
+                overrides.findIndex(({ files }) => files[0] === 'core/**') <
+                overrides.findIndex(({ files }) => files[0] === 'core/extension/package/**'),
+            reaching: overrides.filter(
+                ({ excludeFiles, files }) =>
+                    files.some((glob) => glob.startsWith('core/')) &&
+                    !files.some((glob) => glob.startsWith('core/extension/package/')) &&
+                    !held.every((folder) => (excludeFiles ?? []).includes(folder)),
+            ),
+            scoped: scoped?.excludeFiles,
+            web: Object.keys(base('apps/web') ?? {}).includes('excludeFiles'),
+        }).toStrictEqual({
+            base: held,
+            inner: false,
+            order: true,
+            reaching: [],
+            scoped: ['core/src/generated/**', ...held],
+            web: false,
+        });
+    });
+
+    test('oxlintConfigAt — a cli’s declared commands alone write to the terminal and exit, by their path, and a name declares none', async () => {
+        // Given - a cli declaring one command, and the same cli declaring none
+        const manifest = '{ "name": "tool", "private": true }\n';
+        const declaring = workspace({
+            'app/engine/engine.bin.ts': '',
+            'package.json': manifest,
+            'studio.config.ts':
+                "export default { kind: 'cli', platform: 'bun', typescript: { commands: { 'app/engine/engine.bin.ts': 'the engine' } } };\n",
+        });
+        const silent = workspace({
+            'package.json': manifest,
+            'studio.config.ts': "export default { kind: 'cli', platform: 'bun' };\n",
+        });
+        // When - each config is derived
+        const [declared, undeclared] = [
+            printing(await oxlintConfigAt(declaring)),
+            printing(await oxlintConfigAt(silent)),
+        ];
+
+        const patterned = workspace({
+            'package.json': manifest,
+            'src/a.bin.ts': '',
+            'studio.config.ts':
+                "export default { kind: 'cli', platform: 'bun', typescript: { commands: { '**/*.ts': 'all', 'src/*.bin.ts': 'star', 'src/[a].ts': 'class', 'src/{a,b}.ts': 'braces', 'src/a?.ts': 'mark', '!src/a.ts': 'negation', 'src/@(a|b).bin.ts': 'extglob', 'src/+(a).bin.ts': 'extglob', 'src/missing.bin.ts': 'no file' } } };\n",
+        });
+
+        // Then - the one override that lets a module print names the declared path, no glob of a name does, and a key that is no file of the unit, a pattern or an extglob among them, switches no rule off
+        expect(printing(await oxlintConfigAt(patterned))).toStrictEqual([]);
+        expect([declared, undeclared]).toStrictEqual([
+            [
+                {
+                    files: ['app/engine/engine.bin.ts'],
+                    rules: { 'no-console': 'off', 'unicorn/no-process-exit': 'off' },
+                },
+            ],
+            [],
         ]);
     });
 
