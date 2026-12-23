@@ -13,7 +13,7 @@ The toolchain judged two unrelated things: TypeScript, and the pages a
 repository writes for its readers. The rules of a page grew into a subject of
 their own (pictures, schemas, a page's opening and its ending), and each new one
 would have been a release of the compiler, the linter and the bundler too. The
-founder asked for a documentation package, composed as `@jterrazz/test` is.
+maintainer asked for a documentation package, composed as `@jterrazz/test` is.
 
 Six repositories hold no code and need the page rules most. A preset's checks
 were skipped there, and a settings file with no install beside it could import

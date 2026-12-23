@@ -14,7 +14,9 @@ export type PresetRun = Launched & { label: string; root: boolean };
 async function presetCheckersOf(unit: string): Promise<PresetChecker[]> {
     const { resolved } = await readSettings(unit);
 
-    return presetsJudging(resolved).flatMap(({ checker }) => (checker === undefined ? [] : [checker]));
+    return presetsJudging(resolved).flatMap(({ checker }) =>
+        checker === undefined ? [] : [checker],
+    );
 }
 
 type Planned = { args: string[]; checker: PresetChecker; root: boolean };

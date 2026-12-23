@@ -16,16 +16,12 @@ describe('readArguments', () => {
                 '--mutate',
                 'src/a.ts:1-2',
             ]),
-            readArguments('docs-layout', SURFACES['docs-layout'], ['docs']),
-            readArguments('docs-layout', SURFACES['docs-layout'], []),
         ];
 
         // Then - the arguments the command runs on, in the order given
         expect(read).toStrictEqual([
             { args: ['--json'], kind: 'run' },
             { args: ['--since', 'main', '--mutate', 'src/a.ts:1-2'], kind: 'run' },
-            { args: ['docs'], kind: 'run' },
-            { args: [], kind: 'run' },
         ]);
     });
 
@@ -62,7 +58,7 @@ describe('readArguments', () => {
     });
 
     test('refuses in four parts a repeated flag, a value missing or joined to a flag that takes none, and a word the command does not read', () => {
-        // Given - fourteen lines no command runs
+        // Given - thirteen lines no command runs
         // When - each is read, and its lesson kept
         const lessons = [
             readArguments('mutation', SURFACES.mutation, ['--mutate', 'a:1-2', '--mutate=b:1-2']),
@@ -72,7 +68,6 @@ describe('readArguments', () => {
             readArguments('mutation', SURFACES.mutation, ['--since']),
             readArguments('check', SURFACES.check, ['--json=1']),
             readArguments('build', SURFACES.build, ['dist']),
-            readArguments('docs-layout', SURFACES['docs-layout'], ['docs', 'extra']),
             readArguments('build', SURFACES.build, ['--json']),
             readArguments('check', SURFACES.check, ['--watch=all']),
             readArguments('check', SURFACES.check, ['-j=1']),
@@ -90,13 +85,12 @@ describe('readArguments', () => {
             `found: --since has no value · why: a flag read without its value would run the command on another value than the one meant · fix: write it --since <ref> · ${READ}`,
             `found: --json takes no value · why: a value the command does not read would be ignored, and the run would not be the one asked for · fix: write it --json, alone · ${READ}`,
             `found: \`typescript build\` was given dist, an argument it does not read · why: an argument the command does not read would be ignored, and the run would not be the one asked for · fix: drop it: \`typescript build\` takes no argument · ${READ}`,
-            `found: \`typescript docs-layout\` was given extra, a second <root> · why: an argument the command does not read would be ignored, and the run would not be the one asked for · fix: name one <root>, or none · ${READ}`,
             `found: \`typescript build\` has no flag --json · why: a flag the command does not read would be ignored, and the run would not be the one asked for · fix: drop it: it reads --watch · ${READ}`,
             `found: \`typescript check\` has no flag --watch · why: a flag the command does not read would be ignored, and the run would not be the one asked for · fix: drop it: it reads --cold, --json · ${READ}`,
             `found: \`typescript check\` has no flag -j=1 · why: a flag the command does not read would be ignored, and the run would not be the one asked for · fix: drop it: it reads --cold, --json · ${READ}`,
             ...['check', 'fix', 'baseline'].map(
                 (command) =>
-                    `found: \`typescript ${command}\` has no flag --ignore-pattern, which is retired · why: a path left out of one run is read differently by each gate: the formatter, the Markdown pass and the linter disagreed on what it covered, and 85 goldens were rewritten in one repository · fix: declare the folder in studio.config.ts, where every gate reads it alike: \`typescript: { roots: { "<folder>": { reason: "<why it is kept as written>", verbatim: true } } }\` · read: docs/reference/quality-checks.md#a-root-beside-the-spine`,
+                    `found: \`typescript ${command}\` has no flag --ignore-pattern, which is retired · why: a path left out of one run is read differently by each gate: the formatter, the linter and the Markdown gate of the day disagreed on what it covered, and 85 goldens were rewritten in one repository · fix: declare the folder in studio.config.ts, where every gate reads it alike: \`typescript: { roots: { "<folder>": { reason: "<why it is kept as written>", verbatim: true } } }\` · read: docs/reference/quality-checks.md#a-root-beside-the-spine`,
             ),
         ]);
     });

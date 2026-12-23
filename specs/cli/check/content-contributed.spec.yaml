@@ -1,4 +1,4 @@
-description: runs, on a repository with no code, the checks of the listed preset that judges content and no other's
+description: runs the checks of the one listed preset that judges a repository with no code
 fixture: ./__fixtures__/content/contributed/
 env: TYPESCRIPT_CHECK_PASSES=presets
 runs:
@@ -17,7 +17,7 @@ runs:
           ✗ Some checks failed, first pages checks: README.md:1:1: error pages(seen): judged by the pages preset
     - command: baseline
       exit: 0
-      stdout: |4
+      stdout: |4-
            TYPESCRIPT  Recording the baseline...
 
           {{any}}

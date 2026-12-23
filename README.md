@@ -6,7 +6,7 @@ The whole TypeScript toolchain of a project in one devDependency: it builds, typ
 
 Every project that wires tsc, a linter, a formatter, a bundler and an unused-code finder by hand ends up with its own opinion of each, and the opinions drift. This package holds one rulebook, where every rule of every plugin it loads is decided by name. Every project gets the same answer, and a stricter release reaches all of them through one version bump.
 
-The work itself runs in fast native tools wherever one exists: [Oxc](https://oxc.rs) and [Rolldown](https://rolldown.rs) through [tsdown](https://tsdown.dev) for the build, [tsrs](https://github.com/oxc-project/tsrs) for types, [Oxlint](https://oxc.rs/docs/guide/usage/linter) and [Oxfmt](https://oxc.rs/docs/guide/usage/formatter) for lint and format, [Knip](https://knip.dev) for unused code, and a few more for packaging, layers, Markdown and names.
+The work itself runs in fast native tools wherever one exists: [Oxc](https://oxc.rs) and [Rolldown](https://rolldown.rs) through [tsdown](https://tsdown.dev) for the build, [tsrs](https://github.com/oxc-project/tsrs) for types, [Oxlint](https://oxc.rs/docs/guide/usage/linter) and [Oxfmt](https://oxc.rs/docs/guide/usage/formatter) for lint and format, [Knip](https://knip.dev) for unused code, and a few more for packaging, layers and names. The pages a repository writes are another package's subject, [`@jterrazz/documentation`](https://github.com/jterrazz/package-documentation), listed as a preset.
 
 ## In 30 seconds
 

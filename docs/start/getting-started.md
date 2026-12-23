@@ -159,7 +159,7 @@ docs/guides/develop.md
 docs/guides/test.md
 ```
 
-A repository that ships (a `package.json` not marked `"private": true`, such as a library, or a `Dockerfile`) also writes `docs/guides/release.md`. What the shape asks of each page is the [Docs (layout) pass](../reference/quality-checks.md#the-docs-layout-pass)'s. Once it is there, the run ends green:
+A repository that ships (a `package.json` not marked `"private": true`, such as a library, or a `Dockerfile`) also writes `docs/guides/release.md`. What each page owes is `@jterrazz/documentation`'s to judge. Once it is there, the run ends green:
 
 ```text
  RUN  TypeScript Check
@@ -188,7 +188,7 @@ Beyond the files above, `check` judges what the project already holds. On an emp
 - **Names.** A folder or file named `utils`, `helpers`, `common`, `types.ts`, an abbreviation such as `auth` or `cfg`: [the three rosters](../reference/quality-checks.md#the-names-tree-pass).
 - **Root folders.** A root folder off [the root spine](../reference/quality-checks.md#the-root-spine), such as `scripts/`, `test/` or `docker/`, is declared with its reason: [A root beside the spine](../reference/quality-checks.md#a-root-beside-the-spine).
 - **Comments.** Every comment opens with the kind of thing it states, and an old tree records the ones it holds with `typescript baseline`: [A comment states its kind](../reference/lint-presets.md#a-comment-states-its-kind).
-- **Prose.** Every Markdown page, the README included, keeps its links resolving and its paragraphs within twelve lines: [the Markdown pass](../reference/quality-checks.md#the-markdown-prose-pass).
+- **Pages.** The manual and the README are judged by a package of its own, [`@jterrazz/documentation`](https://github.com/jterrazz/package-documentation), once `studio.config.ts` lists its preset, `docs()`.
 - **Secrets.** A file carrying a live-looking credential: [the Secrets pass](../reference/quality-checks.md#the-secrets-credentials-pass).
 - **Unused code.** An export, a file or a dependency nothing uses: [knip](../reference/lint-presets.md#unused-code-knip).
 - **The manual and the `Makefile`**, at a repository root: steps 4 and 5 above.
@@ -274,7 +274,7 @@ A repository with no code of the toolchain's (YAML, Markdown, an infrastructure,
 export default { kind: 'content' };
 ```
 
-The file imports nothing: it is a plain object, so nothing needs installing for it to load. `typescript check` then judges what means something there (the declaration, the `.artifacts/` ignore, the manual's layout, the comments, the Markdown, the names it declares and its empty folders, and the secrets) and runs no TypeScript, linter, formatter or unused-code pass. Which passes, and why each, is [Quality checks § A repository with no code](../reference/quality-checks.md#a-repository-with-no-code). Run it with `npx --yes --package=@jterrazz/typescript -- typescript check`, from a `make lint` or a workflow.
+The file is a plain object, so nothing needs installing for it to load. `typescript check` then judges what means something there (the declaration, the `.artifacts/` ignore, the comments, the names it declares and its empty folders, and the secrets) and runs no TypeScript, linter, formatter or unused-code pass. Which passes, and why each, is [Quality checks § A repository with no code](../reference/quality-checks.md#a-repository-with-no-code). Run it with `npx --yes --package=@jterrazz/typescript -- typescript check`, from a `make lint` or a workflow.
 
 ## On an existing project
 

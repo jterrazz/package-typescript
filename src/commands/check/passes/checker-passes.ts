@@ -1,4 +1,3 @@
-import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { isCommentedElsewhere } from '../../../../lint/kit/project/comments.js';
@@ -12,7 +11,6 @@ import {
     SETTINGS_FILE,
 } from '../../../../lint/kit/project/studio-config.js';
 import { checker } from '../../../drivers/checker/checker.js';
-import { RUMDL_CONFIG } from '../../../drivers/rumdl/rumdl.js';
 import type { Launched } from './launched.js';
 import type { Check } from './setup.js';
 
@@ -41,15 +39,6 @@ export function configPass(check: Check): Launched | undefined {
         log,
         status: checker('config', ['.', ...(check.fix ? ['--fix'] : [])], { path: log }),
     };
-}
-
-export function docsPass(check: Check): Launched | undefined {
-    if (check.fix || !check.selected('docs') || !existsSync('.git')) {
-        return undefined;
-    }
-    const log = check.logs.at('docs-layout.log');
-
-    return { log, status: checker('docs', [], { path: log }) };
 }
 
 export function suppressionsPass(check: Check): Launched | undefined {
@@ -87,23 +76,6 @@ export function commentsPass(check: Check): Launched | undefined {
     const args = ['.', ...(check.fix ? ['--fix'] : [])];
 
     return { log, status: checker('comments', args, { path: log }) };
-}
-
-export function markdownPass(check: Check): Launched | undefined {
-    if (!check.selected('markdown')) {
-        return undefined;
-    }
-    const log = check.logs.at('markdown.log');
-    const args = [
-        '.',
-        '--rumdl',
-        check.tools.rumdl,
-        '--rumdl-config',
-        RUMDL_CONFIG,
-        ...(check.fix ? ['--fix'] : []),
-    ];
-
-    return { log, status: checker('markdown', args, { path: log }) };
 }
 
 export function secretsPass(check: Check): Launched | undefined {

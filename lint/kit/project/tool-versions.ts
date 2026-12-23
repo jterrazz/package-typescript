@@ -124,7 +124,6 @@ export function toolVersions(): ToolVersion[] {
             declared['dependency-cruiser'] ?? '*',
         ],
         ['ls-lint', installedVersion('@ls-lint/ls-lint'), declared['@ls-lint/ls-lint'] ?? '*'],
-        ['rumdl', installedVersion('rumdl'), declared.rumdl ?? '*'],
     ];
 
     return rows.map(([name, installed, range]) => ({

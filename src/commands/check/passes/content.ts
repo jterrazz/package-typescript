@@ -14,6 +14,4 @@ export const presetsJudging = ({
     declaration,
     presets,
 }: Pick<Resolved, 'declaration' | 'presets'>): Preset[] =>
-    presets.filter(
-        ({ judgesContent = false }) => declaration?.kind !== 'content' || judgesContent,
-    );
+    presets.filter(({ judgesContent = false }) => declaration?.kind !== 'content' || judgesContent);

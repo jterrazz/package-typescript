@@ -152,7 +152,7 @@ jobs:
 
 ## The passes
 
-`typescript check` runs up to sixteen passes, one per row below; a repository with no code runs seven of them ([A repository with no code](#a-repository-with-no-code)). The Config pass runs first, three spawn a tool on every invocation (tsc, oxlint, oxfmt), knip and five tree gates (Gitignore, Suppressions, Markdown, Names, Secrets) run on every `check`, and the other six are opt-in: a preset's checks, Docs, Publish, Architecture, Astro and Comments appear only when the project qualifies. [Mutation](#mutation) is a command of its own, not a pass of `check`.
+`typescript check` runs up to fourteen passes, one per row below; a repository with no code runs five of them, and the checks of a preset that judges content ([A repository with no code](#a-repository-with-no-code)). The Config pass runs first, three spawn a tool on every invocation (tsc, oxlint, oxfmt), knip and four tree gates (Gitignore, Suppressions, Names, Secrets) run on every `check`, and the other five are opt-in: a preset's checks, Publish, Architecture, Astro and Comments appear only when the project qualifies. [Mutation](#mutation) is a command of its own, not a pass of `check`.
 
 | Pass                             | Tool                        | When it runs                                                                                                                   |
 | -------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
@@ -163,49 +163,43 @@ jobs:
 | Gitignore (artefacts)            | the artefact gate           | check: project or ancestor `.gitignore`; fix: project's own                                                                    |
 | Knip (unused code)               | knip (Node)                 | always (check only: it is not run in fix)                                                                                      |
 | a preset's label                 | the preset's checks         | per `specs/` root and per member, for each declared preset that brings checks (check and fix)                                  |
-| Docs (layout)                    | the manual gate             | check: at a repository root (a `.git` beside the project)                                                                      |
 | Publish (packaging)              | publint + attw + a build    | per unit that declares a `library` or a `cli` and is not `private`                                                             |
 | Architecture (layer map)         | dependency-cruiser          | per unit with a `studio.config.ts`, a `.dependency-cruiser.*` or a hexagonal `src/` (check and fix; `--fix` re-records a fall) |
 | Astro Check                      | astro check                 | per unit that declares the `astro` platform (check and fix)                                                                    |
 | Suppressions (directives)        | the suppression gate        | always (check and fix; `--fix` settles two spellings)                                                                          |
 | Comments (styles, scripts, YAML) | the comment gate            | a tree holding a style sheet, a script, a Makefile, a Dockerfile or a YAML file (check only: `fix` never deletes a comment)    |
-| Markdown (prose)                 | rumdl + the prose gate      | always (check and fix; `--fix` runs rumdl's own fixes)                                                                         |
 | Names (tree)                     | ls-lint + the naming gate   | always (check and fix; `--fix` deletes an empty directory)                                                                     |
 | Secrets (credentials)            | gitleaks, else the patterns | always (check only: a leak is rotated, not reformatted)                                                                        |
 
-`typescript fix` runs the config gate, tsc, oxlint (`--fix`), the artefact gate, the suppression gate, the comment gate, dependency-cruiser (`--fix` re-records a fall), rumdl (`--fix`) with the prose gate, and the naming gate. Knip, the conventions checker, the Docs (layout) pass and the remaining tree gates are check-only (they are read-only gates, not fixers). The formatter writes last: every other writer of the run has laid its text down before oxfmt lays it out, so no writer rewrites what the formatter settled and no run leaves a tree its own check refuses. Oxlint judges what is left after the formatter, since a file crosses `max-lines` or a function `max-lines-per-function` only on the layout oxfmt writes, and a `*.spec.yaml` is laid out by the test package's document formatter alone, which oxfmt is told to leave.
+`typescript fix` runs the config gate, tsc, oxlint (`--fix`), the artefact gate, the suppression gate, the comment gate, dependency-cruiser (`--fix` re-records a fall), and the naming gate. Knip, the conventions checker and the remaining tree gates are check-only (they are read-only gates, not fixers). The formatter writes last: every other writer of the run has laid its text down before oxfmt lays it out, so no writer rewrites what the formatter settled and no run leaves a tree its own check refuses. Oxlint judges what is left after the formatter, since a file crosses `max-lines` or a function `max-lines-per-function` only on the layout oxfmt writes, and a `*.spec.yaml` is laid out by the test package's document formatter alone, which oxfmt is told to leave.
 
 ### A repository with no code
 
-A repository that holds no code to build, type or lint (a Helm and Ansible infrastructure, a vault of articles, a Dockerfile and its YAML, a Rust or a Swift application whose own toolchain judges its code) declares `export default { kind: 'content' };` in a `studio.config.ts` and keeps no `package.json` ([ADR-025](../decisions/025-a-repository-with-no-code-declares-content-and-keeps-the-passes-that-mean-something.md)). The file is a plain object, so it needs no install. The one import it may hold is a preset: with no `package.json` beside it, a package Node does not find from the file is resolved beside the toolchain that runs, where `npx` lays it. A project's own install answers for a project, so a dependency it forgot to declare still fails there. `typescript check` and `typescript fix` then run seven passes and no other, in every mode:
+A repository that holds no code to build, type or lint (a Helm and Ansible infrastructure, a vault of articles, a Dockerfile and its YAML, a Rust or a Swift application whose own toolchain judges its code) declares `export default { kind: 'content' };` in a `studio.config.ts` and keeps no `package.json` ([ADR-025](../decisions/025-a-repository-with-no-code-declares-content-and-keeps-the-passes-that-mean-something.md)). The file is a plain object, so it needs no install. The one import it may hold is a preset: with no `package.json` beside it, a package Node does not find from the file is resolved beside the toolchain that runs, where `npx` lays it. A project's own install answers for a project, so a dependency it forgot to declare still fails there. `typescript check` and `typescript fix` then run five passes, the checks of a listed preset that judges content, and no other, in every mode:
 
-| Pass                             | Content | Why                                                                                                                                                                                     |
-| -------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Config (one file)                | runs    | it reads the declaration, refuses a platform and a `package.json` beside it, and derives no editor file: nothing reads one                                                              |
-| TypeScript Check                 | skipped | there is no TypeScript                                                                                                                                                                  |
-| Oxlint Check                     | skipped | it lints scripts of a language the repository does not own                                                                                                                              |
-| Oxfmt Check                      | skipped | it enumerates every YAML and JSON file, including what a tool owns and rewrites (a Helm template, an Xcode catalog, a vault's own settings), and fails on files that are not its syntax |
-| Gitignore (artefacts)            | runs    | the toolchain writes its logs under `.artifacts/`, and a repository must ignore where its gates write                                                                                   |
-| Knip (unused code)               | skipped | it needs a `package.json` and finds no code                                                                                                                                             |
-| a preset's label                 | a preset that says so | a preset's checks belong to the code it describes, unless it declares `judgesContent` ([Configuration § Presets](configuration.md#presets))                      |
-| Docs (layout)                    | runs    | every repository carries a manual in the same cut                                                                                                                                       |
-| Publish (packaging)              | skipped | nothing is published to npm                                                                                                                                                             |
-| Architecture (layer map)         | skipped | there is no import graph                                                                                                                                                                |
-| Astro Check                      | skipped | there is no site                                                                                                                                                                        |
-| Suppressions (directives)        | skipped | there are no lint directives                                                                                                                                                            |
-| Comments (styles, scripts, YAML) | runs    | its scripts, workflows and values files are the files where comments live; a comment states its kind or goes                                                                            |
-| Markdown (prose)                 | runs    | the manual and the README are most of what it holds, and rumdl owns their layout where oxfmt does not run                                                                               |
-| Names (tree)                     | runs    | for the names the repository declares and for the empty folders; not for the spine of roots or the six gestures, which describe a code project                                          |
-| Secrets (credentials)            | runs    | a credential is a credential in a manifest, a values file or a note                                                                                                                     |
-| the drift report                 | skipped | it compares a project with a profile, and a content repository has none                                                                                                                 |
+| Pass                             | Content               | Why                                                                                                                                                                                     |
+| -------------------------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Config (one file)                | runs                  | it reads the declaration, refuses a platform and a `package.json` beside it, and derives no editor file: nothing reads one                                                              |
+| TypeScript Check                 | skipped               | there is no TypeScript                                                                                                                                                                  |
+| Oxlint Check                     | skipped               | it lints scripts of a language the repository does not own                                                                                                                              |
+| Oxfmt Check                      | skipped               | it enumerates every YAML and JSON file, including what a tool owns and rewrites (a Helm template, an Xcode catalog, a vault's own settings), and fails on files that are not its syntax |
+| Gitignore (artefacts)            | runs                  | the toolchain writes its logs under `.artifacts/`, and a repository must ignore where its gates write                                                                                   |
+| Knip (unused code)               | skipped               | it needs a `package.json` and finds no code                                                                                                                                             |
+| a preset's label                 | a preset that says so | a preset's checks belong to the code it describes, unless it declares `judgesContent` ([Configuration § Presets](configuration.md#presets))                                             |
+| Publish (packaging)              | skipped               | nothing is published to npm                                                                                                                                                             |
+| Architecture (layer map)         | skipped               | there is no import graph                                                                                                                                                                |
+| Astro Check                      | skipped               | there is no site                                                                                                                                                                        |
+| Suppressions (directives)        | skipped               | there are no lint directives                                                                                                                                                            |
+| Comments (styles, scripts, YAML) | runs                  | its scripts, workflows and values files are the files where comments live; a comment states its kind or goes                                                                            |
+| Names (tree)                     | runs                  | for the names the repository declares and for the empty folders; not for the spine of roots or the six gestures, which describe a code project                                          |
+| Secrets (credentials)            | runs                  | a credential is a credential in a manifest, a values file or a note                                                                                                                     |
+| the drift report                 | skipped               | it compares a project with a profile, and a content repository has none                                                                                                                 |
 
-A folder of signed or quoted text is declared `typescript.roots.<folder> = { reason, verbatim: true }` as in any repository, and the passes that run leave it as written. `typescript baseline` records the names debt and runs no linter. `typescript docs-layout .` stays the door for a tree that declares nothing: it is the Docs (layout) pass alone.
+A folder of signed or quoted text is declared `typescript.roots.<folder> = { reason, verbatim: true }` as in any repository, and the passes that run leave it as written. `typescript baseline` records the names debt and runs no linter.
 
 ### In a monorepo
 
 When the `package.json` at the cwd declares `workspaces` (or, for a pnpm workspace, which keeps no such field, when `pnpm-workspace.yaml` lists `packages`), the per-package passes run once per member that qualifies: `apps/*/specs`, `packages/*/package.json` and the rest are gates of their own, not files the root happens to contain. A member is a directory a workspace glob matches that holds a `package.json`; the pass reports one line and prints the log of any run that failed. The root's formatter and linter configs carry what each member keeps as written, under the member's folder, and a member's own overrides carry the member's plugins and come before the root's, which win.
-
-The Docs (layout) pass measures from neither: its unit is the repository, and the section below says why.
 
 tsc runs once per member too, each run by the member's own `tsconfig.json`, since a workspace root keeps none. So does the Architecture (layer map) pass, each run by the unit's own `studio.config.ts` over the unit's own tree: the root's cruise leaves every member's folder out, and a member's crossing is named by its path from the root, the member's folder first ([ADR-042](../decisions/042-the-layer-map-is-judged-per-unit-spares-module-tests-and-shares-through-the-kit.md)). Three passes are root-only, and that is not an omission. oxlint and oxfmt measure from their **config file**, which a workspace keeps at its root alone, and each already reaches the whole tree through the project's files it is handed. Knip reads the workspace globs itself and reports per member from a single run, so a second invocation per member would only double-report.
 
@@ -213,10 +207,10 @@ Discovery never leaves the workspace. A candidate is dropped when git ignores it
 
 ### Leaving a path out
 
-Four doors, each narrower than the one before it. There is no flag: `--ignore-pattern`, which once left a path out of one run, is retired, since each gate read it differently (the formatter, the Markdown pass and the linter disagreed on what it covered, and one run rewrote 85 goldens), and it is refused with the declaration below as its fix.
+Four doors, each narrower than the one before it. There is no flag: `--ignore-pattern`, which once left a path out of one run, is retired, since each gate read it differently (the formatter, the linter and the Markdown gate of the day disagreed on what it covered, and one run rewrote 85 goldens), and it is refused with the declaration below as its fix.
 
 - **`.gitignore`.** The linter, the formatter and every tree gate read the same sweep, the files git does not ignore, so a path git ignores is out of all of them: generated output, a local data folder.
-- **`typescript.roots.<folder> = { reason, verbatim: true }`** in `studio.config.ts`: a tracked folder kept as its author wrote it, such as quoted upstream text, signed articles, a script's output. One declaration reaches every gate alike: the formatter and the Markdown and Comments passes leave it as written, the Names pass judges no name in it, oxlint lints nothing of it, the derived `tsconfig.json` excludes it, and Suppressions reads no directive of it. Secrets reads it all the same: a credential is a credential in quoted text. The platforms' tool roots served verbatim (`public/`, `assets/` on expo and astro) are verbatim without a declaration.
+- **`typescript.roots.<folder> = { reason, verbatim: true }`** in `studio.config.ts`: a tracked folder kept as its author wrote it, such as quoted upstream text, signed articles, a script's output. One declaration reaches every gate alike: the formatter and the Comments pass leave it as written, the Names pass judges no name in it, oxlint lints nothing of it, the derived `tsconfig.json` excludes it, and Suppressions reads no directive of it. Secrets reads it all the same: a credential is a credential in quoted text. The platforms' tool roots served verbatim (`public/`, `assets/` on expo and astro) are verbatim without a declaration.
 - **`typescript.oxlint.overrides`** or **`typescript.oxfmt.ignore`** in `studio.config.ts`, each with its reason: the rules a set of files is judged by, or the files the formatter leaves as written ([Configuration § The lint rules](configuration.md#the-lint-rules)).
 
 tsc reads the files its tsconfig preset includes, and knip what its preset and the project's `typescript.knip` name ([Lint presets](lint-presets.md#unused-code-knip)): neither reads the sweep.
@@ -300,85 +294,6 @@ The verdict is the checks' exit code, and nothing here forgives it: a preset rec
 A green pass says one thing about each section a listed preset holds: the held line of the run over the project root, `.studio/baseline.json › test: <n> held across <k> rules`, or `.studio/baseline.json › test: nothing held` for a project keeping no `test` section. The sections are the ones the presets of `studio.config.ts` declare in their `baseline`, the toolchain's own aside, so a preset that declares no section is shown no line; a line in any other shape is left out rather than echoed as a second shape.
 
 A preset's checks judge their own passes and nothing of oxlint's: a plugin's `jterrazz(*)` diagnostics are oxlint rules, printed by the Oxlint pass and held in `.studio/oxlint-suppressions.json` ([the ratchet](#the-ratchet)). So the runs start beside the linter rather than after it, and none of them lints the project.
-
-## The Docs (layout) pass
-
-Every repository carries the same shape of manual (a map at `docs/README.md` and its pages cut into four sections, `start/`, `guides/`, `concepts/` and `reference/`, beside `decisions/` and `_assets/`), and this pass refuses a tree that breaks it.
-
-Three pages are required of every manual: `concepts/architecture.md`, `guides/develop.md` and `guides/test.md`; a repository that ships an image or a package also holds `guides/release.md`. A workspace ships a package when any of its members does, not only when its own root does. A page is named for its subject in kebab case, with no number, and sits directly in its section: the map gives the order. This shape is not [the root spine](#the-root-spine), the folders a repository root may hold, which the Names pass judges. `decisions/` is optional: a manual with none owes neither a record nor a template.
-
-Its unit is the **repository**, not the package: a manual answers for a whole tree, and only its root carries the `CLAUDE.md` that routes into it. So the pass asks its question exactly where a repository is (a `.git` beside the project, a file in a worktree and a directory in a clone) and nowhere else. A fixture directory is not a repository, and neither is a workspace member linted on its own.
-
-Nothing else gates it. A repository with **no** `docs/` at all is not exempt; it is the case the rule exists for, and it fails on `docs/manual-present`.
-
-Why a manual has this shape is language-agnostic doctrine, and it is the estate's, written in [studio-workstation's repository structure chapter](https://github.com/jterrazz/studio-workstation/blob/main/docs/11-repo-structure.md): the sections and what each holds, the water line between a repository's manual and its brand's wiki. What this page owns is the rule ids and what each one refuses. The sentence a rule prints is not here: it lives in the pass, `lint/consumer/checks/docs.ts`, so a page and a gate cannot drift.
-
-<!-- GENERATED:findings docs -->
-
-| Rule                                        | Requirement                                                                                                                          |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `docs/manual-present`                       | Every repository carries a docs/ manual.                                                                                             |
-| `docs/brief-routes-to-the-map`              | The root CLAUDE.md routes to the manual's map.                                                                                       |
-| `docs/no-agents-brief`                      | No AGENTS.md is left beside the brief, CLAUDE.md.                                                                                    |
-| `docs/map-present`                          | The manual opens on its map, docs/README.md.                                                                                         |
-| `docs/map-matches-pages`                    | The map links every page of the four sections, and only the pages there are.                                                         |
-| `docs/map-links-only-pages`                 | The map links nothing but its own pages and decisions/.                                                                              |
-| `docs/page-named-in-kebab-case`             | A page is named kebab-case.md, with no number.                                                                                       |
-| `docs/section-is-flat`                      | A section holds pages and no folder.                                                                                                 |
-| `docs/required-pages-present`               | The manual holds concepts/architecture.md, guides/develop.md and guides/test.md.                                                     |
-| `docs/release-guide-present-when-shipping`  | A repository that ships an image or a package carries guides/release.md.                                                             |
-| `docs/page-names-a-subject`                 | A page is named for a subject, never for the state of a piece of work.                                                               |
-| `docs/no-loose-file`                        | The only file directly under docs/ is the map.                                                                                       |
-| `docs/no-unknown-subfolder`                 | The manual holds no folder but start/, guides/, concepts/, reference/, decisions/ and _assets/.                                      |
-| `docs/no-cross-repository-link`             | No link of the manual reaches into another repository's tree.                                                                        |
-| `docs/decision-named-by-number-and-subject` | A decision record is named NNN-kebab.md.                                                                                             |
-| `docs/decision-heading-carries-its-number`  | A decision record opens on # ADR-NNN: Title, with its own number.                                                                    |
-| `docs/decision-number-unique`               | One ADR number belongs to one record.                                                                                                |
-| `docs/decisions-numbered-contiguously`      | Decision records are numbered from 001 without a gap.                                                                                |
-| `docs/decision-status-known`                | A decision record states a status from the closed vocabulary.                                                                        |
-| `docs/decision-listed-in-the-map`           | The decisions folder keeps no hand-written index, no decisions/README.md: the map links the folder, and the records list themselves. |
-| `docs/decision-template-present`            | A manual that keeps a decisions folder carries its _template.md in it.                                                               |
-
-<!-- /GENERATED:findings docs -->
-
-Three things about the roster are decisions, not details:
-
-- **The `guides/release.md` presence test is derived, and there is no configuration key.** It fires on a `Dockerfile` (or `Dockerfile.*`), on an `.infrastructure/` directory, either at the repository root or at a workspace member's root (a monorepo deploys from a member as readily as from its root), or on a root that declares a kind npm publishes, a `library` or a `cli` whose manifest is not `private` ([Configuration](configuration.md#kind-and-platform)). The publishable clause reads the root's declaration alone: a workspace root holding a published member is a question for its owner, not a verdict for a gate, and a root that declares nothing publishes nothing.
-- **`docs/no-cross-repository-link` refuses a path, never a URL.** A link that starts with `/`, or whose relative path climbs above the repository root, reaches into whatever clone sits beside this one on one machine and breaks on every other. An absolute `https://` link to another repository on GitHub resolves for every reader, so it is how a manual cites a sibling's page, as this one cites studio-workstation's.
-- **The pass only ever REQUIRES a page; it never forbids one.** A repository that releases by a tagged workflow and ships neither an image nor a package writes its `guides/release.md` and hears nothing about it. Machine-holding the other half would mean parsing `.github/workflows/**`, which is another repository's shape.
-- **The journal-word roster is closed, and it is in the code.** `exploration`, `review`, `notes`, `proposal`, `draft`, `wip`, `old`, `legacy`, `misc`, `todo`, matched as whole words of a page's name. No page keeps a second copy of it; the one that matters is executable.
-
-### Outside an npm project
-
-```bash
-npx --yes --package=@jterrazz/typescript -- typescript docs-layout .
-```
-
-The `--package` flag and the bin name are both spelled out on purpose. The shorter `npx @jterrazz/typescript docs-layout .` lets npm infer the command from the package name, and that inferred name, `typescript`, collides with the `typescript` package this one depends on, which crashes npm's resolution of the ephemeral install tree on some npm/Node combinations even though the short form works on others.
-
-The same gate, on any tree: a Go, Rust or Ansible repository that declares nothing wires that line into its own `make lint`; one that wants the prose, comment, name and secret gates as well declares itself [a repository with no code](#a-repository-with-no-code) and wires `npx typescript check`. It needs nothing installed, takes the repository root as its argument, and prints one line per violation as `<rule>  <path>  <message>`. Unlike the pass it never asks whether the tree is a repository: the operator already said so by running it. It is `docs-layout` because the pass it runs is Docs (layout): one name for the gate, whichever door reaches it.
-
-### Reusing the rules
-
-The rules are a pure function, exported at `@jterrazz/typescript/docs`:
-
-```ts
-import { auditDocs } from '@jterrazz/typescript/docs';
-import type { DocsTree } from '@jterrazz/typescript/docs';
-
-const tree: DocsTree = {
-    brief: null,
-    files: ['docs/'],
-    heads: {},
-    links: {},
-    ships: { dockerfile: false, infrastructure: false, publishable: false },
-    staleBrief: false,
-};
-
-export const violations = auditDocs(tree);
-```
-
-A `DocsTree` is a plain description of one repository: the paths under `docs/`, the opening lines of each page, each page's link targets, the root `CLAUDE.md`, whether an `AGENTS.md` is left over, and the three presence facts. Each violation is a `{ rule, path, message }`, its `rule` typed `DocsRule` (the union of the pass's ids, `DOCS_RULES` as a value), so a consumer that compares a rule id stops compiling when a release renames it, rather than reading every tree as broken. No filesystem, no transport: a sweep across clones nothing has been installed into judges by the same copy of the rules as the gate. `HEAD_LINES` says how far down a page a rule reads, so a `**Status:**` below it is a status the manual does not declare.
 
 ## The Oxlint pass
 
@@ -678,54 +593,6 @@ Two spellings, both mechanical. An `eslint-disable*` becomes `oxlint-disable*` w
 
 It never invents a reason, and it never deletes a directive: both are the author's judgement, and a rewrite that guessed either would be worse than the report.
 
-## The Markdown (prose) pass
-
-Every `*.md` git does not ignore, outside the ground a test stands on (a `__fixtures__/`, `__expected__/`, `__seeds__/` or `__requests__/` folder wherever it sits) and another project's tree, is read twice: by [rumdl](https://rumdl.dev), for what Markdown itself defines, and by the prose gate, for what the estate adds.
-
-The pass judges the manual, never content: a page the formatter keeps byte for byte is a page the pass neither judges nor rewrites. That is a content tree (`assets/`, `public/`, `dist/`, `.next/`, `.expo/`) whose pages a site serves or signs as written, a root declared verbatim (`typescript.roots`), and a path the settings hand the formatter to leave alone (`typescript.oxfmt.ignore`), in the root and in every workspace member alike. One `typescript fix` once reformatted 36 signed articles under a website's `assets/`, and every proof of them broke with the bytes; a page there reads as its author wrote it, whatever rumdl would say of it.
-
-### What rumdl judges
-
-rumdl is the Markdown linter; the pass hands it the pages and prints its own lines, each at its position: `README.md:5:80: [MD051] Link anchor '#usage' does not exist in document headings`. A link to a heading the page does not have is its MD051, a fence with no language its MD040. A relative link to a missing file is its MD057, which the pass runs apart and reports as `markdown/link-resolves` (below), so that git can be asked about the target. A page whose frontmatter names it (`name:` on an agent or a skill page, `title:` elsewhere) is titled by it, so MD041 asks no `#` heading of it. It runs on `src/presets/rumdl/rumdl.toml` unless the project keeps a `.rumdl.toml` of its own, and that preset turns off the rules that judge layout (list indents and markers, line width), because oxfmt writes the layout of a page and two owners of one line would fight. Inline HTML is a form the chapters use (`<details>`), so MD033 is off too. `typescript fix` runs rumdl's own fixes; what it cannot fix stays a finding.
-
-rumdl reads the disk and nothing else, so the check never touches the network. A remote link is not judged here: lychee, the dead-link checker, would need the network, which `make check` never uses, and it ships no npm package to install it with. rumdl's MD057 and MD051 are the offline check of every local link and anchor. A repository that wants its remote links read runs lychee itself, opt-in, where the machine has it: this one's `make check-links` ([Develop](../guides/develop.md#the-loop)). A link into a tree git ignores (a clone on the workstation's bench, a build product under `dist/`) is forgiven, exactly as a backticked path there is: the two rules judge one fact, and a verdict that turns on what a machine happens to hold (green in the checkout that built the tree, red in a worktree or in CI) is no verdict. A link to nothing, ignored or not, is still refused.
-
-### What the prose gate adds
-
-The prose gate reads what no Markdown linter knows: whether a backticked coordinate resolves, whether a skill names a page its package ships, and whether a page's blocks breathe. It leaves two things to their owners: a region between `<!-- GENERATED:name -->` and `<!-- /GENERATED:name -->` is written by the program that owns it, and a page named by a code span qualified with another repository's name (`` `package-typescript` `docs/reference/quality-checks.md` ``) is that repository's to resolve.
-
-<!-- GENERATED:findings markdown -->
-
-| Rule                                    | Requirement                                                                                                                                                                                          |
-| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `markdown/path-resolves`                | Every backticked repository path of a page names something on disk or in a tree git ignores, but in a decision record, which names the paths of its day.                                             |
-| `markdown/link-resolves`                | Every relative link of a page reaches a file on disk or a tree git ignores.                                                                                                                          |
-| `markdown/skill-links-its-references`   | A skill's SKILL.md links every page of its references/ folder, since a reference nothing points to is one no agent opens.                                                                            |
-| `markdown/page-reference-resolves`      | Every page a skill names is one its package ships.                                                                                                                                                   |
-| `markdown/skill-frontmatter-reads`      | A skill's SKILL.md opens on a YAML frontmatter that parses and states a name and a description, since an installer that cannot read it keeps its old copy.                                           |
-| `markdown/prose-block-is-short`         | A paragraph or a list item runs twelve lines at most.                                                                                                                                                |
-| `markdown/fenced-run-is-short`          | A fenced block breathes within fifteen lines.                                                                                                                                                        |
-| `markdown/long-section-has-subheadings` | A section over thirty prose lines is broken by a subheading or a list.                                                                                                                               |
-| `markdown/prose-has-no-dash`            | A page's prose punctuates with commas, colons, semicolons, parentheses and full stops, never an em dash nor an en dash between words; a code span, a fence, a quote and a numeric range keep theirs. |
-
-<!-- /GENERATED:findings markdown -->
-
-`markdown/prose-has-no-dash` reads every page the pass judges: the standard sets `typescript.markdown.refusesDashes` to `true`, and a project writing it `false` lets its whole manual punctuate with dashes again ([Configuration](configuration.md#the-typescript-section)). It names each em dash of the prose, and each en dash with a space or a line's edge beside it, at its line and column: a code span, a fence, a quote, an HTML comment and the frontmatter are not prose, and an en dash between two characters is a range, such as `3–5`, that stays. The fix is the sentence a writer punctuates by hand: a comma, a colon, a semicolon, parentheses or a full stop.
-
-Text that must keep its dashes, an author's signed articles or quoted copy, is never spared line by line: it lives under a root declared `typescript.roots.<folder> = { reason, verbatim: true }`, which the pass leaves as written whole, as it leaves a content tree. Each such root is a setting with its reason, so the drift report counts it among the project's exceptions ([The drift report](#the-drift-report)).
-
-A decision record is `docs/decisions/` of the manual, or a numbered `decisions/NNN-<title>.md` anywhere; a brand's seat keeps its own, frozen the same way.
-
-A skill is read from the install, where nothing can correct it, so one more rule reads a page under `skills/` alone: `markdown/page-reference-resolves` refuses a `docs/<section>/<page>.md` it names that its package does not ship. The page is resolved beside the skill's own `skills/` folder, the package root it is published from. A skill's `references/*.md` are disclosed step by step, and `markdown/skill-links-its-references` refuses one its `SKILL.md` links from no line: an agent opens a reference only where the skill points to it.
-
-A skill is found by its frontmatter, so `markdown/skill-frontmatter-reads` parses the one each `skills/<skill>/SKILL.md` opens on as YAML, and refuses it in four parts when it does not parse, at the line the parser stopped on, or when it states no `name` or no `description` as a string that says something. A plain value holding `:` is the usual break, `description: Use when: ...`, and quoting the value is the fix. An installer that cannot read a frontmatter keeps the copy it installed before and says nothing: on 2026-10-19, 16 skills of the estate stood on old copies that way. The Markdown pass owns the rule because it reads every page under `skills/` already; the Names pass judges where a file sits, never what it says.
-
-The three numbers are the readability floor of the shared doctrine, not the craft it asks for: the gap between them is a reader's pass, not a red gate. They are named constants at the top of the gate, and no page keeps a second copy of them.
-
-The backtick rule reads a closed roster of opening segments (`apps/`, `bin/`, `lib/`, `lint/`, `packages/`, `presets/`, `specs/`, `tests/`), because without one every `a/b` in a sentence would be read as a coordinate. `docs/` and `src/` are deliberately off it: every repository has both, so a page teaching a convention writes `src/index.ts` about the READER's tree, not about its own. A relative LINK into either is still judged, by rumdl, because that one names a real target.
-
-A path of somebody ELSE's tree (a library's chapter showing where the thing it ships lands in a consumer) is shown in a code fence, never in backticked prose. The rule reads a backticked coordinate as this repository's own and is right to: the alternative is an allow-list, and the first path that stops existing is the one nobody notices. A fenced block is exempt, so the example that teaches a consumer stays exactly where a reader wants it.
-
 ## The Names (tree) pass
 
 What a project calls its own parts, swept under the roots where a project keeps what it wrote: `apps/`, `bin/`, `lib/`, `lint/`, `packages/`, `specs/`, `src/`, `tests/`. Each root's OWN name is the toolchain's vocabulary rather than the project's choice, so it is never judged: `lib/` sits on this list and on the grab-bag roster at once, and only what a project put inside it is the project's to name. A directory below an `app/` router root is a Next.js route segment (a URL the product serves, not a name the tree chose) and is not judged either; the files inside it still are. The go tool's own ground is read by no pass: a `testdata/` folder and the `*_test.go` files of a Go module are outside the sweep wherever they stand, as a `__fixtures__/` is, and the formatter leaves their bytes.
@@ -849,7 +716,7 @@ Every repository answers the same six at its root, whatever the language under i
 
 `make install` installs the checkout's dependencies and touches nothing outside it: no global tool, no shared cache write, no other clone. A gate that runs in the same checkout at the same time reads a `node_modules` that install would empty, so the recipe asks `typescript gate-lock` first, which refuses while a gate holds the checkout ([One gate per checkout](#one-gate-per-checkout)).
 
-The contract is asked where a REPOSITORY is (a `.git` beside the project, as for [the Docs (layout) pass](#the-docs-layout-pass)), and an ignored `Makefile` counts for none, like every path a tree gate skips. A workspace member owes nothing: the repository's root answers for every member, and a member linted on its own is never asked.
+The contract is asked where a REPOSITORY is (a `.git` beside the project), and an ignored `Makefile` counts for none, like every path a tree gate skips. A workspace member owes nothing: the repository's root answers for every member, and a member linted on its own is never asked.
 
 A target counts when the `Makefile`'s own text writes a rule for it (`lint:`, `install build:`, `test::`), and an assignment (`LINT := ...`) or a comment is no rule. A file the `Makefile` `include`s is not read, so the six stay written where a reader opens first.
 
@@ -987,7 +854,7 @@ Two rules of the rulebook's own oxlint plugin judge the comments of code, so the
 
 ### The Comments (styles, scripts, YAML) pass
 
-oxlint reads code alone, so the comments of every other file the repository writes are this pass's: the `/* ... */` of a `.css` and a `.scss` (a Sass `//` line too) and of the `<style>` block of an `.astro`, `.svelte` or `.vue` file, and the `#` lines of a shell script (`.sh`, `.bash`, `.zsh`), a Makefile (`Makefile`, `GNUmakefile`, `.mk`), a Dockerfile and a YAML file, a lockfile aside. It reads every file git does not ignore, the ground a test stands on and what is kept as written left out, and runs only where the tree holds one of them. Like [the Markdown pass](#the-markdown-prose-pass), it never reads what the formatter keeps byte for byte (a content tree, a root a script writes, a path handed to the formatter to leave alone), in the root and in every workspace member: a style sheet or a YAML file a site signs keeps its comments as written.
+oxlint reads code alone, so the comments of every other file the repository writes are this pass's: the `/* ... */` of a `.css` and a `.scss` (a Sass `//` line too) and of the `<style>` block of an `.astro`, `.svelte` or `.vue` file, and the `#` lines of a shell script (`.sh`, `.bash`, `.zsh`), a Makefile (`Makefile`, `GNUmakefile`, `.mk`), a Dockerfile and a YAML file, a lockfile aside. It reads every file git does not ignore, the ground a test stands on and what is kept as written left out, and runs only where the tree holds one of them. Like the formatter, it never reads what the formatter keeps byte for byte (a content tree, a root a script writes, a path handed to the formatter to leave alone), in the root and in every workspace member: a style sheet or a YAML file a site signs keeps its comments as written.
 
 A `#` comment is a line that opens with `#`, and a run of them states its kind once, on its first line, as a run of `//` lines does; a comment trailing a command is the command's text, which only its interpreter could tell apart. A shebang, the lines a heredoc carries and the lines of a YAML block scalar (`run: |`) are text, never a comment of the file. A directive another tool reads states no kind: `# shellcheck ...`, `# yamllint ...`, `# hadolint ...`, `# yaml-language-server: ...`, a Dockerfile's `# syntax=`, `# escape=` and `# check=`, `# renovate: ...`, `@jterrazz/test`'s `# checker-disable-next-line ...` in a spec document, and in a style sheet `/*! ... */`, which every minifier keeps, `/* stylelint-disable ... */` and `/* prettier-ignore */`; so does every comment of a file whose first five lines carry `@generated`.
 

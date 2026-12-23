@@ -9,11 +9,11 @@ import { cli } from '../cli.specification.js';
 const clean = cli.fixture(directory('./__fixtures__/content/clean/'));
 
 describe('content', () => {
-    test('a repository with no code, made a repository, is asked for its manual beside the other six passes of content', async () => {
+    test('a repository with no code, made a repository, passes the five passes of content', async () => {
         // Given - a content repository holding a manual, charts, a release script and a script no type check or linter would pass
         const result = await clean.prepare(repository).exec('check');
 
-        // Then - the manual is judged beside the others, and no pass of code ran
+        // Then - those five ran, and no pass of code
         expect(result.exitCode).toBe(0);
         expect(result.stdout).toMatch(`
              START  Running quality checks
@@ -26,15 +26,7 @@ describe('content', () => {
 
             ✓ Passed ({{duration}})
 
-             RUN  Docs (layout)
-
-            ✓ Passed ({{duration}})
-
              RUN  Comments (styles, scripts, YAML)
-
-            ✓ Passed ({{duration}})
-
-             RUN  Markdown (prose)
 
             ✓ Passed ({{duration}})
 
@@ -74,15 +66,7 @@ describe('content', () => {
 
             ✓ Passed ({{duration}})
 
-             RUN  Docs (layout)
-
-            ✓ Passed ({{duration}})
-
              RUN  Comments (styles, scripts, YAML)
-
-            ✓ Passed ({{duration}})
-
-             RUN  Markdown (prose)
 
             ✓ Passed ({{duration}})
 

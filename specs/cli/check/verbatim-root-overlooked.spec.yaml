@@ -1,6 +1,6 @@
 description: keeps a root declared verbatim as written through check and fix
 fixture: ./__fixtures__/verbatim-root/
-env: TYPESCRIPT_CHECK_PASSES=typescript,oxlint,oxfmt,suppressions,markdown,names,comments,secrets
+env: TYPESCRIPT_CHECK_PASSES=typescript,oxlint,oxfmt,suppressions,names,comments,secrets
 runs:
     - command: check
       exit: 0
@@ -24,10 +24,6 @@ runs:
           ✓ Passed ({{duration}})
 
            RUN  Comments (styles, scripts, YAML)
-
-          ✓ Passed ({{duration}})
-
-           RUN  Markdown (prose)
 
           ✓ Passed ({{duration}})
 
@@ -64,10 +60,6 @@ runs:
           ✓ Passed ({{duration}})
 
            RUN  Comments (styles, scripts, YAML)
-
-          ✓ Passed ({{duration}})
-
-           RUN  Markdown (prose)
 
           ✓ Passed ({{duration}})
 

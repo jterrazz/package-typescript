@@ -66,19 +66,6 @@ runs:
             -h, --help  Print this help and run nothing
 
           Read: docs/guides/adopt-a-stricter-release.md#the-two-gestures
-    - command: docs-layout --help
-      exit: 0
-      stdout: |4
-           TYPESCRIPT  TypeScript toolchain
-
-          Usage: typescript docs-layout [<root>]
-
-          Check a repository's docs/ against the manual's shape
-
-          Flags:
-            -h, --help  Print this help and run nothing
-
-          Read: docs/reference/quality-checks.md#outside-an-npm-project
     - command: check --help
       exit: 0
       stdout: |4

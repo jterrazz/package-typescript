@@ -15,10 +15,10 @@ The sequence, in order:
 1. the change merges to `main` and its Check run is green;
 2. a `chore(release): X.Y.Z` commit lands on `main`, bumping `version` in `package.json` and the lockfile, and nothing else;
 3. `make rehearse` runs the gate on that commit as the runner will, on Linux ([A rehearsal on Linux](../reference/commands.md#a-rehearsal-on-linux)), and exits 0;
-4. the owner tags `vX.Y.Z` and creates the GitHub Release;
+4. the maintainer tags `vX.Y.Z` and creates the GitHub Release;
 5. the workflow runs `make build` and publishes the `dist/` it wrote to npm.
 
-Steps 2 to 5 are the owner's. A contributor never bumps the version inside a feature branch: two branches in flight would both claim the same number, and the tag is what the registry answers to.
+Steps 2 to 5 are the maintainer's. A contributor never bumps the version inside a feature branch: two branches in flight would both claim the same number, and the tag is what the registry answers to.
 
 ## Which number moves
 
@@ -45,6 +45,8 @@ One line decides it, and it is the consumer's side of the wire: **breaking means
 - each published entry's source onto [the entry grammar](../reference/quality-checks.md#the-entry-grammar), `index[.<subpath>].ts` and `<name>.bin.ts`.
 
 **12.0.0 is a major on the fifth row, and on nothing else.** The ecosystem's substrate is named `studio` now, and `jterrazz` names only its owner, so the toolchain's own files follow: an 11.x consumer renames `jterrazz.config.ts` to `studio.config.ts` and the `.jterrazz/` folder to `.studio/`, and changes no line inside either. The skill is `studio-typescript`. The rulebook's plugin keeps its name, `jterrazz-typescript`, since it is the package's, and so does every suppression that names one of its rules.
+
+**13.0.0 is a major on what it stops judging.** The Docs (layout) and Markdown (prose) passes, the `./docs` export, the `docs-layout` command and the `typescript.markdown` setting are gone, for the reasons of [ADR-043](../decisions/043-the-documentation-gate-is-a-package-of-its-own.md). A consumer installs `@jterrazz/documentation`, lists `docs()` in its `presets` and imports `auditDocs` from there. A project that does neither has its pages judged by nothing.
 
 The GitHub Release of each version is where its notes live; this section keeps only what makes a version major.
 

@@ -17,7 +17,7 @@ const pending = (): { release: () => void; writer: Launched } => {
 
 describe('started', () => {
     test('writersOf — the writing passes of a fix, in the order the formatter waits for them, and the absent ones kept as absent', () => {
-        // Given - eight passes, two of them not selected, the architecture run once per unit
+        // Given - seven passes, two of them not selected, the architecture run once per unit
         const one = launched('architecture-root', Promise.resolve(0));
         const member = launched('architecture-apps-web', Promise.resolve(0));
         const two = launched('comments', Promise.resolve(0));
@@ -31,21 +31,10 @@ describe('started', () => {
                 comments: two,
                 config: undefined,
                 gitignore: undefined,
-                markdown: undefined,
                 names: three,
                 suppressions: undefined,
             }),
-        ).toStrictEqual([
-            one,
-            member,
-            undefined,
-            two,
-            undefined,
-            undefined,
-            undefined,
-            three,
-            undefined,
-        ]);
+        ).toStrictEqual([one, member, undefined, two, undefined, undefined, three, undefined]);
     });
 
     test('writersDone — ends once every writer has ended, a failed one and an absent one included, and not before', async () => {

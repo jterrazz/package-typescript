@@ -35,14 +35,13 @@ describe('srcLayoutFindings', () => {
     test('names a subcommand outside its folder, a process spawned or a binary resolved outside a driver, a tool package imported or resolved outside its driver or its preset, and a driver reaching another or a command', () => {
         // Given - a tree that breaks each lock once, beside what each lock allows
         const lines = findingsIn({
-            'src/commands/main.ts':
-                "const COMMANDS = { build, 'docs-layout': docsLayout, start };\n",
+            'src/commands/main.ts': 'const COMMANDS = { build, clean, start };\n',
             'src/commands/build/build.command.ts':
                 "import { run } from '../../drivers/run.js';\nimport { isExecutable } from '../../../lint/kit/project/package-root.js';\n",
-            'src/commands/docs-layout/docs-layout.command.ts':
+            'src/commands/clean/clean.command.ts':
                 "import { spawn } from 'node:child_process';\nimport { binaryIn } from '../../../lint/kit/project/package-root.js';\n",
             'src/commands/orphan/orphan.ts': '',
-            'src/commands/docs-layout/checked.ts':
+            'src/commands/clean/checked.ts':
                 "import { runTool } from '../../../lint/kit/checker/tool-run.js';\nconst depcruise = createRequire(import.meta.url).resolve('dependency-cruiser');\nconst plugin = require.resolve('@astrojs/check');\nconst checker = createRequire(import.meta.url).resolve('#checker');\n",
             'src/commands/shared/doctor.command.ts': '',
             'src/drivers/run.ts': "import { spawn } from 'node:child_process';\n",
@@ -67,11 +66,11 @@ describe('srcLayoutFindings', () => {
             'src/drivers/oxfmt/  src-layout  found: `src/drivers/oxfmt/` holds no `oxfmt.ts`',
             'src/commands/build/build.command.ts  src-layout  found: `src/commands/build/build.command.ts` spawns a process through `../../drivers/run.js`',
             "src/commands/build/build.command.ts  src-layout  found: `src/commands/build/build.command.ts` resolves a tool's binary",
-            'src/commands/docs-layout/checked.ts  src-layout  found: `src/commands/docs-layout/checked.ts` spawns a process through `../../../lint/kit/checker/tool-run.js`',
-            'src/commands/docs-layout/checked.ts  src-layout  found: `src/commands/docs-layout/checked.ts` imports `dependency-cruiser`, the package of the tool src/drivers/dependency-cruiser/ drives',
-            'src/commands/docs-layout/checked.ts  src-layout  found: `src/commands/docs-layout/checked.ts` imports `@astrojs/check`, the package of the tool src/drivers/astro/ drives',
-            'src/commands/docs-layout/docs-layout.command.ts  src-layout  found: `src/commands/docs-layout/docs-layout.command.ts` spawns a process through `node:child_process`',
-            "src/commands/docs-layout/docs-layout.command.ts  src-layout  found: `src/commands/docs-layout/docs-layout.command.ts` resolves a tool's binary",
+            'src/commands/clean/checked.ts  src-layout  found: `src/commands/clean/checked.ts` spawns a process through `../../../lint/kit/checker/tool-run.js`',
+            'src/commands/clean/checked.ts  src-layout  found: `src/commands/clean/checked.ts` imports `dependency-cruiser`, the package of the tool src/drivers/dependency-cruiser/ drives',
+            'src/commands/clean/checked.ts  src-layout  found: `src/commands/clean/checked.ts` imports `@astrojs/check`, the package of the tool src/drivers/astro/ drives',
+            'src/commands/clean/clean.command.ts  src-layout  found: `src/commands/clean/clean.command.ts` spawns a process through `node:child_process`',
+            "src/commands/clean/clean.command.ts  src-layout  found: `src/commands/clean/clean.command.ts` resolves a tool's binary",
             "src/drivers/knip/knip.ts  src-layout  found: `src/drivers/knip/knip.ts` imports `src/drivers/oxlint/oxlint.ts`, another tool's driver",
             'src/drivers/knip/knip.ts  src-layout  found: `src/drivers/knip/knip.ts` imports `src/commands/build/build.command.ts`, a command',
             'src/index.oxfmt.ts  src-layout  found: `src/index.oxfmt.ts` imports `oxfmt`, the package of the tool src/drivers/oxfmt/ drives',

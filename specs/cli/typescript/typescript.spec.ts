@@ -47,10 +47,6 @@ describe('typescript', () => {
 
             ✓ Passed ({{duration}})
 
-             RUN  Markdown (prose)
-
-            ✓ Passed ({{duration}})
-
              RUN  Names (tree)
 
             ✓ Passed ({{duration}})
@@ -112,10 +108,6 @@ describe('typescript', () => {
             ✓ Passed ({{duration}})
 
              RUN  Suppressions (directives)
-
-            ✓ Passed ({{duration}})
-
-             RUN  Markdown (prose)
 
             ✓ Passed ({{duration}})
 

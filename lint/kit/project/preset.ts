@@ -24,10 +24,7 @@ export type NamesRule = Taught & {
 export const isChapterAnchor = (value: unknown): value is ChapterAnchor =>
     typeof value === 'string' && /^docs\/.+\.md#.+$/u.test(value);
 
-export type PresetChecker = {
-    label: string;
-    module: string;
-};
+export type PresetChecker = { label: string; module: string };
 
 export type Preset = {
     baseline?: readonly string[];

@@ -51,9 +51,6 @@ export function ignoredPaths(root: string, paths: readonly string[]): ReadonlySe
     return new Set(paths.filter((path) => ignored.has(path) || ignored.has(`${path}/`)));
 }
 
-export const isGitIgnored = (root: string, target: string): boolean =>
-    ignoredPaths(root, [target]).has(target);
-
 // invariant: outside a git tree there is nothing committed.
 export const trackedFiles = (root: string): string[] =>
     (git(root, ['ls-files', '-z']) ?? '').split('\0').filter((path) => path !== '');

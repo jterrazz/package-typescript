@@ -8,7 +8,7 @@ The words this manual uses, one meaning each.
 - **Pass**: one question `check` asks, printed under its own `RUN` header: TypeScript Check, Oxlint, Names (tree) and the rest ([Quality checks § The passes](quality-checks.md#the-passes)). Every pass is a **gate**: it fails the run on any finding.
 - **Finding**: one thing a pass refuses: a position, a rule id such as `names/no-grab-bag-name`, and a **lesson** in four parts, `found · why · fix · read`, whose `read` is a heading of this manual.
 - **Ratchet**: a recorded debt that may only fall. `typescript baseline` writes the **baseline**, today's counts, into `.studio/oxlint-suppressions.json` and `.studio/baseline.json`; a count that grows fails the run, and one that falls is lowered by `fix` ([Quality checks § The ratchet](quality-checks.md#the-ratchet)).
-- **Tree gate**: a pass the command's own checker answers over the files of the tree rather than a tool's program: Gitignore, Suppressions, Markdown, Names and Secrets ([Quality checks § The passes](quality-checks.md#the-passes)).
+- **Tree gate**: a pass the command's own checker answers over the files of the tree rather than a tool's program: Gitignore, Suppressions, Names and Secrets ([Quality checks § The passes](quality-checks.md#the-passes)).
 - **Sweep**: the files every tree gate and the linter read: every file git does not ignore, tracked or new, or the whole disk outside a git checkout ([Quality checks § Leaving a path out](quality-checks.md#leaving-a-path-out)).
 - **Unit**: what a per-package pass measures from: the nearest `package.json`, so each member of a workspace is a unit of its own, and a single-package project is one ([Architecture § The unit is the workspace package](../concepts/architecture.md#the-unit-is-the-workspace-package)).
 - **Gesture**: one of the six `make` targets every repository answers at its root, `install`, `build`, `lint`, `fix`, `test` and `check` ([Quality checks § The six gestures](quality-checks.md#the-six-gestures)).
@@ -34,5 +34,4 @@ One word per meaning:
 
 ## The two shapes
 
-- **The manual's shape**: the sections every repository's `docs/` is cut into, and the pages each one holds ([Quality checks § The Docs pass](quality-checks.md#the-docs-layout-pass)).
 - **The root spine**: the folders a repository root may hold without declaring them ([Quality checks § The root spine](quality-checks.md#the-root-spine)).

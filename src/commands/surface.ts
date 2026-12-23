@@ -11,7 +11,6 @@ export type Surface = {
     example?: string;
     flags?: readonly Flag[];
     forwards?: 'after-help' | 'everything';
-    operand?: `<${string}>`;
     read: ChapterAnchor;
     says: string;
 };
@@ -32,12 +31,6 @@ export const SURFACES = {
     },
     start: { forwards: 'after-help', read: BUILDING, says: 'Run the built application' },
     dev: { read: BUILDING, says: 'Build, run, and rebuild on changes' },
-    'docs-layout': {
-        example: '.',
-        operand: '<root>',
-        read: 'docs/reference/quality-checks.md#outside-an-npm-project',
-        says: "Check a repository's docs/ against the manual's shape",
-    },
     doctor: {
         read: GESTURES,
         says: 'Report the installed tool versions against the declared ranges, and the file every setting comes from',
@@ -128,12 +121,7 @@ function synopsisOf(name: string, surface: Surface): string {
     const flags = (surface.flags ?? []).map(
         ({ name: flag, value }) => `[${flag}${value === undefined ? '' : ` ${value}`}]`,
     );
-    const operand =
-        surface.forwards === 'after-help'
-            ? ['[<argument>...]']
-            : surface.operand === undefined
-              ? []
-              : [`[${surface.operand}]`];
+    const operand = surface.forwards === 'after-help' ? ['[<argument>...]'] : [];
 
     return ['typescript', name, ...flags, ...operand].join(' ');
 }

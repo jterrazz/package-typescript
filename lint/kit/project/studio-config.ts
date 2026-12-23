@@ -118,7 +118,8 @@ export async function readConfig(unit: string, unbound: BasePresets): Promise<Re
         // Stryker disable next-line StringLiteral: an empty import specifier fails the bundle every spec runs, so the mutant can reach no test
         const specifier = `${pathToFileURL(path).href}?mtime=${String(statSync(path).mtimeMs)}`;
         const loadedModule = await quietly(
-            async () => await besideTheToolchain(path, async () => await import(specifier)),
+            async () =>
+                await besideTheToolchain(path, async () => (await import(specifier)) as unknown),
         );
 
         return resolvedFrom(declaredOf(loadedModule), base);
@@ -161,7 +162,8 @@ export async function synchronousLoadProblem(unit: string): Promise<null | strin
     }
     try {
         await quietly(
-            async () => await besideTheToolchain(path, async () => await loadModule(path)),
+            async () =>
+                await besideTheToolchain(path, async () => (await loadModule(path)) as unknown),
         );
 
         return null;

@@ -21,9 +21,9 @@ The consumer-facing corpus is `docs/` + `README.md`, mapped by `docs/README.md`.
 | build / start / dev / tsc                         | `docs/reference/building.md`                 |
 | the rules kit a sibling package writes rules with | `docs/reference/rules-kit.md`                |
 
-The manual is cut by its reader's need (`start/`, `guides/`, `concepts/`, `reference/`), the shape every repository of the ecosystem keeps, and this repository's own gate refuses a tree that breaks it (`docs/reference/quality-checks.md`, the Docs (layout) pass).
+The manual is cut by its reader's need (`start/`, `guides/`, `concepts/`, `reference/`), the shape every repository of the ecosystem keeps, which the `docs()` preset of `@jterrazz/documentation` judges, not this package.
 
-One Claude Code skill routes into this corpus: `skills/studio-typescript/SKILL.md`. It says what to run, what each failing pass means and the page to read next. It is hand-written, it never restates a page, and the Markdown (prose) pass fails it when it names a page that does not exist.
+One Claude Code skill routes into this corpus: `skills/studio-typescript/SKILL.md`. It says what to run, what each failing pass means and the page to read next. It is hand-written, it never restates a page, and it names only pages the package ships.
 
 ## Setup
 

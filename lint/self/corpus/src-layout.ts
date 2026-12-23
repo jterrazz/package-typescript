@@ -45,7 +45,6 @@ const TOOL_PACKAGES: Readonly<Record<string, readonly string[]>> = {
     oxfmt: ['oxfmt'],
     oxlint: ['oxlint'],
     publint: ['publint'],
-    rumdl: ['rumdl'],
     stryker: [
         '@stryker-mutator/core',
         '@stryker-mutator/instrumenter',

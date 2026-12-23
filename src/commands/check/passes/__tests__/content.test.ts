@@ -44,7 +44,7 @@ describe('content', () => {
 
         // Then - only the content declaration drops the second
         expect([
-            namesOf({ kind: 'content', platform: null }),
+            namesOf({ kind: 'content', platform: 'node' }),
             namesOf({ kind: 'library', platform: 'node' }),
             namesOf(null),
         ]).toStrictEqual([['docs'], ['docs', 'test'], ['docs', 'test']]);

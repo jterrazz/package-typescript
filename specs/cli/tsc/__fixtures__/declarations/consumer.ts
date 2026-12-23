@@ -1,6 +1,5 @@
 import { defineConfig, definePreset } from '@jterrazz/typescript/config';
 import type { JterrazzConfig } from '@jterrazz/typescript/config';
-import { auditDocs } from '@jterrazz/typescript/docs';
 import { oxfmtConfig } from '@jterrazz/typescript/oxfmt';
 import type { OxfmtConfig } from '@jterrazz/typescript/oxfmt';
 import { oxlintConfig } from '@jterrazz/typescript/oxlint';
@@ -56,4 +55,3 @@ export const message: string = refusal({
 // @ts-expect-error — a refusal names its four parts, and reads a chapter of a manual
 export const readOutsideManual = refusal({ fix: 'f', found: 'x', read: 'https://example.com', why: 'y' });
 
-export const audit: typeof auditDocs = auditDocs;
