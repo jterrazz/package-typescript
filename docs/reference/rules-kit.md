@@ -36,7 +36,7 @@ export const noSleep = defineRule(
         messages: {
             slept: { found: '`sleep()` waits on the clock', fix: 'await the event itself' },
         },
-        read: readAt(row, 'docs/24-linting.md'),
+        read: readAt(row, 'docs/reference/linting.md'),
     },
     {
         createOnce: (context: Visitor) => ({
