@@ -1,5 +1,5 @@
 import type { Ratchet } from '../baseline/section.js';
-import type { ChapterAnchor } from '../catalogue/lesson.js';
+import type { ReadAddress } from '../catalogue/lesson.js';
 import type { BasePresets, Resolution } from '../project/preset.js';
 import type { CommandLine } from './command-line.js';
 
@@ -50,7 +50,7 @@ export type Pass = {
 
 export type Passes = Readonly<Record<string, () => Promise<Pass>>>;
 
-export type HeldSection = Ratchet & { read: ChapterAnchor; section: string };
+export type HeldSection = Ratchet & { read: ReadAddress; section: string };
 
 export type Held = HeldSection & { passes: readonly string[]; summarised?: boolean };
 

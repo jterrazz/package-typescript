@@ -1,6 +1,6 @@
 import type { Finding } from '../checker/pass.js';
 import { lessonOf, lessonsOf, refusal } from './lesson.js';
-import type { ChapterAnchor, Taught, Teaching } from './lesson.js';
+import type { ChapterAnchor, ReadAddress, Taught, Teaching } from './lesson.js';
 
 export type Audience = 'consumer' | 'self';
 
@@ -47,7 +47,7 @@ export type RuleOptions = {
 export type RuleDefinition<Docs extends Taught> = RuleOptions & {
     docs: Docs;
     messages: Readonly<Record<string, Teaching>>;
-    read: ChapterAnchor;
+    read: ReadAddress;
     type?: RuleType;
 };
 
@@ -87,7 +87,7 @@ export type Located = { column?: number; line?: number; path: string };
 export type CheckDefinition<Docs extends Taught> = {
     docs: Docs;
     namespace: string;
-    read: ChapterAnchor;
+    read: ReadAddress;
 };
 
 export type DefinedCheck<Docs> = {

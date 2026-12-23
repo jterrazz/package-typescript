@@ -1,9 +1,12 @@
 export type ChapterAnchor = `docs/${string}.md#${string}`;
 
+/** Where a lesson sends its reader: a chapter of this package, or the full address of a page the reader's repository does not hold. */
+export type ReadAddress = `https://${string}#${string}` | ChapterAnchor;
+
 export type Lesson = {
     fix: string;
     found: string;
-    read: ChapterAnchor;
+    read: ReadAddress;
     why: string;
 };
 
@@ -19,7 +22,7 @@ export function refusal(lesson: Lesson): string {
     return LESSON_PARTS.map((part) => `${part}: ${lesson[part]}`).join(LESSON_SEPARATOR);
 }
 
-export const refusalReading = (read: ChapterAnchor, lesson: Unread): string =>
+export const refusalReading = (read: ReadAddress, lesson: Unread): string =>
     refusal({ ...lesson, read });
 
 export function refusalBlock(lesson: Lesson): string {
@@ -100,14 +103,14 @@ export type Taught = { sentence: string; why?: string };
 
 export const whyOf = (docs: Taught): string => docs.why ?? firstSentence(docs.sentence);
 
-export function lessonOf(docs: Taught, read: ChapterAnchor, teaching: Teaching): string {
+export function lessonOf(docs: Taught, read: ReadAddress, teaching: Teaching): string {
     return refusal({ ...teaching, read, why: whyOf(docs) });
 }
 
 // outside: a `{{data}}` placeholder is oxlint's, filled at report time.
 export function lessonsOf(
     docs: Taught,
-    read: ChapterAnchor,
+    read: ReadAddress,
     messages: Readonly<Record<string, Teaching>>,
 ): Record<string, string> {
     return Object.fromEntries(

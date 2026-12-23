@@ -113,6 +113,14 @@ describe('lesson', () => {
         expect(firstSentence(convention)).toBe(why);
     });
 
+    test('a lesson may send its reader to a page the repository does not hold, by its full address', () => {
+        // Given - the lesson of a package installed beside the toolchain
+        const away: Lesson = { ...LESSON, read: 'https://example.com/docs/rules.md#no-sleep' };
+
+        // Then - the address is whole, and reads back
+        expect(lessonParts(refusal(away))).toStrictEqual(away);
+    });
+
     test('a part reads without the spaces around it', () => {
         // Given - a lesson written with loose spacing
         // Then - each part is its words alone
