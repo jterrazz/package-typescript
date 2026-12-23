@@ -5,7 +5,7 @@
 
 ## Context
 
-The owner's port of spwn to TypeScript on Bun builds two programs, the command line and the engine, with `bun build --compile` from `app/cli/` and `app/engine/`. On the trial (spwn's `spike/bun`, `kind: 'cli'`, `platform: 'bun'`) the strict check refused each entry for what an entry is for: `no-console` on the usage line it prints and `unicorn/no-process-exit` on the exit status it hands its caller. On 2026-12-01 he ruled that his packages evolve for it ("Oui, on fait évoluer les paquets"), and that nothing is loosened.
+The port of spwn to TypeScript on Bun builds two programs, the command line and the engine, with `bun build --compile` from `app/cli/` and `app/engine/`. On the trial (spwn's `spike/bun`, `kind: 'cli'`, `platform: 'bun'`) the strict check refused each entry for what an entry is for: `no-console` on the usage line it prints and `unicorn/no-process-exit` on the exit status it hands its caller. On 2026-12-01 the maintainer chose to make the packages evolve for it, and to loosen nothing.
 
 The cli standard turns `unicorn/no-process-exit` off on `src/*.bin.ts` and names the same files as knip entries. That reaches no entry outside the top of `src/`, and leaves `no-console` on, so an entry printed through `process.stdout.write` or took a project-wide exception.
 
