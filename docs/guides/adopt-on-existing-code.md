@@ -24,7 +24,7 @@ Your first `check` will almost surely fail. That is expected: it reads years of 
     npx typescript baseline
     ```
 
-    It writes the lint, layer and name problems into `.studio/`. Commit that folder. A new problem now fails `check`, and an old one does not.
+    It writes the lint, layer and name problems into `.studio/`. Commit that folder. A new problem now fails `check`, and an old one does not. Only those three can be recorded: a type error, an unused export or a secret is fixed now.
 
 5. **Pay it down.** Each time you fix one, `typescript fix` lowers the count. [The ratchet](../reference/quality-checks.md#the-ratchet) explains how.
 
