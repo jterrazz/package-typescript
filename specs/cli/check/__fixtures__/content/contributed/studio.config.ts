@@ -1,7 +1,7 @@
 import { defineConfig } from '@jterrazz/typescript/config';
 
-const contributed = (name: string, judgesContent: boolean) => ({
-    baseline: [name],
+const contributed = (name: string, judgesContent: boolean, baseline?: string[]) => ({
+    baseline,
     checker: {
         label: `${name} checks`,
         module: new URL(`./presets/${name}.mjs`, import.meta.url).pathname,
@@ -13,5 +13,9 @@ const contributed = (name: string, judgesContent: boolean) => ({
 
 export default defineConfig({
     kind: 'content',
-    presets: [contributed('pages', true), contributed('code', false)],
+    presets: [
+        contributed('pages', true, ['pages']),
+        contributed('titles', true),
+        contributed('code', false, ['code']),
+    ],
 });

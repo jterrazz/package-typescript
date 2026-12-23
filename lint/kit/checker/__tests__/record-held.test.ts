@@ -92,11 +92,39 @@ describe('recordHeld', () => {
         // When - the debt is recorded
         const status = await recordHeld(
             [root],
-            checkerOf({ links: { failed: true, lines: ['the tool is absent'] } }),
+            checkerOf({ links: { failed: true, lines: ['the tool is absent', 'install it'] } }),
         );
 
         // Then - the file keeps its bytes
-        expect([status, said(), sectionsOf(root)]).toStrictEqual([1, 'the tool is absent\n', HELD]);
+        expect([status, said(), sectionsOf(root)]).toStrictEqual([
+            1,
+            'the tool is absent\ninstall it\n',
+            HELD,
+        ]);
+    });
+
+    test('fails without a word when a pass that could not judge gives no reason', async () => {
+        // Given - a pass that only says it failed
+        const root = projectHolding(HELD);
+        const said = printed();
+
+        // When - the debt is recorded
+        const status = await recordHeld([root], checkerOf({ links: { failed: true } }));
+
+        // Then - nothing is invented for it
+        expect([status, said(), sectionsOf(root)]).toStrictEqual([1, '', HELD]);
+    });
+
+    test('writes nothing for a section no pass holds', async () => {
+        // Given - a held section with an empty list of passes
+        const root = projectHolding(HELD);
+        const said = printed();
+
+        // When - the debt is recorded
+        const status = await recordHeld([root], checkerOf({}));
+
+        // Then - the file keeps its bytes
+        expect([status, said(), sectionsOf(root)]).toStrictEqual([0, '', HELD]);
     });
 
     test('has nothing to record for a checker that holds no section', async () => {

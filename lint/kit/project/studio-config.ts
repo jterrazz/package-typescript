@@ -5,7 +5,7 @@ import { existsSync, realpathSync, statSync } from 'node:fs';
 import { createRequire, registerHooks } from 'node:module';
 import { dirname, join } from 'node:path';
 import process from 'node:process';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pathToFileURL } from 'node:url';
 
 import { isJsonObject, objectOf } from './json.js';
 import { declaredDependencies } from './manifest.js';
@@ -67,10 +67,9 @@ async function quietly(load: () => unknown): Promise<unknown> {
     }
 }
 
-const isBare = (specifier: string): boolean => !/^(?:[./]|[a-z][a-z+.-]*:)/iu.test(specifier);
-
-const isFile = (url: string | undefined, path: string): boolean =>
-    url?.startsWith('file:') === true && fileURLToPath(url) === path;
+// invariant: a path beside the settings file and a name its own manifest maps are that repository's, never the toolchain's; an address names one place wherever it is asked from.
+const isItsOwn = (specifier: string): boolean =>
+    specifier.startsWith('.') || specifier.startsWith('#');
 
 // outside: a repository with no `package.json` installs nothing: `npx` lays the presets its settings file imports beside the toolchain it runs, where Node never looks from that file. A project's own install answers for a project, so a dependency it forgot to declare still fails.
 async function besideTheToolchain(path: string, load: () => Promise<unknown>): Promise<unknown> {
@@ -78,13 +77,13 @@ async function besideTheToolchain(path: string, load: () => Promise<unknown>): P
         return await load();
     }
     // outside: Node names a module's importer by its real path.
-    const real = realpathSync(path);
+    const { href } = pathToFileURL(realpathSync(path));
     const hooks = registerHooks({
         resolve(specifier, context, nextResolve) {
             try {
                 return nextResolve(specifier, context);
             } catch (error) {
-                if (!isBare(specifier) || !isFile(context.parentURL, real)) {
+                if (isItsOwn(specifier) || context.parentURL?.split('?')[0] !== href) {
                     throw error;
                 }
                 try {

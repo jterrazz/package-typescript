@@ -42,22 +42,26 @@ function ignoredAmong(root: string, spelled: readonly string[]): string[] {
         ['check-ignore', '--no-index', '--stdin'],
         spelled.join('\n'),
     );
+    // Stryker disable next-line ConditionalExpression: a list that holds no ignored path, asked again by halves, still holds none
     if (status === 0 || status === 1) {
         return stdout.split('\n');
     }
     const half = Math.floor(spelled.length / 2);
 
-    return half === 0
-        ? []
-        : [
-              ...ignoredAmong(root, spelled.slice(0, half)),
-              ...ignoredAmong(root, spelled.slice(half)),
-          ];
+    if (half === 0) {
+        // Stryker disable next-line ArrayDeclaration: the caller keeps only the paths it asked about
+        return [];
+    }
+
+    return [
+        ...ignoredAmong(root, spelled.slice(0, half)),
+        ...ignoredAmong(root, spelled.slice(half)),
+    ];
 }
 
 // outside: `dist/` in .gitignore matches the directory form only, so each path is asked in both spellings; outside a git tree nothing is ignored.
 export function ignoredPaths(root: string, paths: readonly string[]): ReadonlySet<string> {
-    // Stryker disable next-line ConditionalExpression,BlockStatement: git asked of no path answers none; the guard spares the process
+    // Stryker disable next-line ConditionalExpression,LogicalOperator,BlockStatement: git asked of no path, or outside a repository, answers none; the guard spares the process
     if (paths.length === 0 || git(root, ['rev-parse', '--git-dir']) === undefined) {
         return new Set();
     }

@@ -1,4 +1,4 @@
-description: runs the checks of the one listed preset that judges a repository with no code
+description: runs the checks of the listed presets that judge pages, and records those that hold debt
 fixture: ./__fixtures__/content/contributed/
 env: TYPESCRIPT_CHECK_PASSES=presets
 runs:
@@ -12,12 +12,17 @@ runs:
           README.md:1:1: error pages(seen): judged by the pages preset
           ✗ Failed with exit code 1 ({{duration}})
 
+           RUN  titles checks
+
+          ✓ Passed ({{duration}})
+
            END  Finalizing quality checks
 
           ✗ Some checks failed, first pages checks: README.md:1:1: error pages(seen): judged by the pages preset
     - command: baseline
       exit: 0
-      stdout: |4-
+      stdout: |4
            TYPESCRIPT  Recording the baseline...
 
-          {{any}}
+          .studio/baseline.json › typescript written: 0 finding(s) across 0 rule(s)
+          recorded pages
