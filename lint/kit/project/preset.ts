@@ -37,6 +37,8 @@ export type Preset = {
     /** The paths it loads by name, read from its resolved section: knip takes each as an entry, so no project declares them. */
     entries?: (section: Readonly<Record<string, unknown>>, root: string) => readonly string[];
     files?: Readonly<Record<string, EditorFile>>;
+    /** Whether its checks mean something in a repository with no code, which is judged by these presets alone. */
+    judgesContent?: boolean;
     lawSettings?: readonly string[];
     /** The packages it loads by name for a unit, read off the unit's tree: a project that declares one imports it nowhere, and knip would read it as unused. */
     loadedPackages?: (root: string) => readonly string[];
