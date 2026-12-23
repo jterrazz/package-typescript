@@ -19,7 +19,7 @@ Articles, YAML, an infrastructure, or an application in another language: get th
     npx --yes --package=@jterrazz/typescript -- typescript check
     ```
 
-    You see five passes, then `✓ All checks passed`.
+    You see up to five passes, then `✓ All checks passed`.
 
 ## What is checked
 
