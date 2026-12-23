@@ -2,7 +2,8 @@
 // `"type": "module"` Node warns while reparsing it as ESM, so the reader loads it with that warning off.
 
 import { existsSync, realpathSync, statSync } from 'node:fs';
-import { createRequire, registerHooks } from 'node:module';
+// outside: Bun has no `registerHooks`, and refuses to load a module that imports by name what is not there; read off the module, it is asked for only where Node reads a settings file.
+import nodeModule, { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
@@ -78,7 +79,7 @@ async function besideTheToolchain(path: string, load: () => Promise<unknown>): P
     }
     // outside: Node names a module's importer by its real path.
     const { href } = pathToFileURL(realpathSync(path));
-    const hooks = registerHooks({
+    const hooks = nodeModule.registerHooks({
         resolve(specifier, context, nextResolve) {
             try {
                 return nextResolve(specifier, context);

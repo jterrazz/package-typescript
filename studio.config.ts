@@ -57,6 +57,7 @@ export default defineConfig({
                     'specs/kinds/kinds.specification.ts spawns it by its path',
             },
             ignoreDependencies: {
+                bun: 'specs/cli/bun/ links it into a consumer and runs the rules entry with it, by a script no import states',
                 open: 'src/drivers/stryker/__tests__/headless.test.ts imports it from a child process it spawns, to prove the mutation sandbox refuses it',
                 react: 'the website and mobile specimens of specs/kinds/ declare it, and their install links it from this checkout',
             },
