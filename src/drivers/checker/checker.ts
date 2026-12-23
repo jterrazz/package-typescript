@@ -2,7 +2,7 @@ import { createRequire } from 'node:module';
 import process from 'node:process';
 
 import type { PresetChecker } from '../../../lint/kit/project/preset.js';
-import { handOver, run } from '../run.js';
+import { run } from '../run.js';
 import type { Stream } from '../run.js';
 
 const TYPELESS_WARNING = '--disable-warning=MODULE_TYPELESS_PACKAGE_JSON';
@@ -35,9 +35,4 @@ export async function presetChecker(
         stderr: 'stdout',
         stdout,
     });
-}
-
-/** Hands the terminal to one pass of the checker program, as the kit's own commands run. */
-export async function checkerHandedOver(args: readonly string[]): Promise<number> {
-    return await handOver(process.execPath, [checkerProgram(), ...args]);
 }

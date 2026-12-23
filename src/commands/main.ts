@@ -83,11 +83,6 @@ const COMMANDS: Readonly<Record<CommandName, Command>> = {
 
         return await dev();
     },
-    'docs-layout': async (args) => {
-        const { docsLayout } = await import('./docs-layout/docs-layout.command.js');
-
-        return await docsLayout(args);
-    },
     doctor: async () => {
         const { doctor } = await import('./doctor/doctor.command.js');
 

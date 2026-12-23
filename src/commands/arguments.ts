@@ -23,7 +23,7 @@ function readsList(name: string, surface: Surface): string {
 
 // invariant: the flag every gate once took to leave a path out for one run is refused with the declaration that replaced it, since a bare "no such flag" would send its author to look for another spelling of the same exception.
 const RETIRED_IGNORE =
-    'a path left out of one run is read differently by each gate: the formatter, the Markdown pass and the linter disagreed on what it covered, and 85 goldens were rewritten in one repository';
+    'a path left out of one run is read differently by each gate: the formatter, the linter and the Markdown gate of the day disagreed on what it covered, and 85 goldens were rewritten in one repository';
 
 function unknownFlag(name: string, flag: string, surface: Surface): string {
     if (flag === '--ignore-pattern') {
@@ -76,19 +76,16 @@ function valueGiven(flag: Flag): string {
     });
 }
 
-function extraOperand(name: string, operand: string, surface: Surface): string {
+function operandGiven(name: string, operand: string): string {
     return refusal({
-        fix:
-            surface.operand === undefined
-                ? `drop it: \`typescript ${name}\` takes no argument`
-                : `name one ${surface.operand}, or none`,
-        found: `\`typescript ${name}\` was given ${operand}, ${surface.operand === undefined ? 'an argument it does not read' : `a second ${surface.operand}`}`,
+        fix: `drop it: \`typescript ${name}\` takes no argument`,
+        found: `\`typescript ${name}\` was given ${operand}, an argument it does not read`,
         read: 'docs/reference/commands.md#flags-and-help',
         why: 'an argument the command does not read would be ignored, and the run would not be the one asked for',
     });
 }
 
-type Parsed = { flags: string[]; operands: string[] };
+type Parsed = { flags: string[] };
 
 function inlineOf(argument: string): [string, string | undefined] {
     const equals = argument.indexOf('=');
@@ -127,7 +124,7 @@ function flagRead(
 }
 
 function parsed(name: string, surface: Surface, args: readonly string[]): Parsed | string {
-    const parsing: Parsing = { flags: [], operands: [], seen: new Set() };
+    const parsing: Parsing = { flags: [], seen: new Set() };
     let valueTaken = false;
     for (const [index, argument] of args.entries()) {
         if (valueTaken) {
@@ -135,8 +132,7 @@ function parsed(name: string, surface: Surface, args: readonly string[]): Parsed
             continue;
         }
         if (!argument.startsWith('-')) {
-            parsing.operands.push(argument);
-            continue;
+            return operandGiven(name, argument);
         }
         const [spelled, inline] = inlineOf(argument);
         const flag = surface.flags?.find(({ name: known }) => known === spelled);
@@ -170,10 +166,6 @@ export function readArguments(name: string, surface: Surface, args: readonly str
     if (typeof read === 'string') {
         return { kind: 'refused', lesson: read };
     }
-    const excess = read.operands[surface.operand === undefined ? 0 : 1];
-    if (excess !== undefined) {
-        return { kind: 'refused', lesson: extraOperand(name, excess, surface) };
-    }
 
-    return { args: [...read.operands, ...read.flags], kind: 'run' };
+    return { args: read.flags, kind: 'run' };
 }

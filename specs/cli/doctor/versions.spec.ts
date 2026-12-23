@@ -40,7 +40,6 @@ describe('versions', () => {
                 'knip',
                 'dependency-cruiser',
                 'ls-lint',
-                'rumdl',
                 manifest.engines.node,
                 ...(
                     [
@@ -49,7 +48,6 @@ describe('versions', () => {
                         'knip',
                         'oxfmt',
                         'oxlint',
-                        'rumdl',
                         'tsrs',
                         'typescript',
                     ] as const

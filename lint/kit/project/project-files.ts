@@ -7,7 +7,7 @@ import { exit, stderr } from 'node:process';
 import { refusal } from '../catalogue/lesson.js';
 import { ARTIFACTS } from './build-plan.js';
 import { listNotIgnored } from './git-tree.js';
-import { git } from './git.js';
+import { git, gitRun } from './git.js';
 import { GO_GROUND_FOLDER, GO_TEST_FILE, isGroundFolder, TESTS_FOLDER } from './ground.js';
 
 export const UNSWEPT: ReadonlySet<string> = new Set([
@@ -35,24 +35,45 @@ function gitSweep(root: string): null | string[] {
           );
 }
 
-// outside: `dist/` in .gitignore matches the directory form only, so each path is asked in both spellings; outside a git tree nothing is ignored.
-export function ignoredPaths(root: string, paths: readonly string[]): ReadonlySet<string> {
-    // Stryker disable next-line ConditionalExpression,BlockStatement: git asked of no path answers none; the guard spares the process
-    if (paths.length === 0) {
-        return new Set();
-    }
-    const answer = git(
+// outside: git answers nothing about a whole list when one path of it lies beyond a symbolic link, so a refused list is asked by halves until the path alone is left out.
+function ignoredAmong(root: string, spelled: readonly string[]): string[] {
+    const { status, stdout } = gitRun(
         root,
         ['check-ignore', '--no-index', '--stdin'],
-        paths.flatMap((path) => [path, `${path}/`]).join('\n'),
+        spelled.join('\n'),
     );
-    const ignored = new Set(answer?.split('\n'));
+    // Stryker disable next-line ConditionalExpression: a list that holds no ignored path, asked again by halves, still holds none
+    if (status === 0 || status === 1) {
+        return stdout.split('\n');
+    }
+    const half = Math.floor(spelled.length / 2);
+
+    if (half === 0) {
+        // Stryker disable next-line ArrayDeclaration: the caller keeps only the paths it asked about
+        return [];
+    }
+
+    return [
+        ...ignoredAmong(root, spelled.slice(0, half)),
+        ...ignoredAmong(root, spelled.slice(half)),
+    ];
+}
+
+// outside: `dist/` in .gitignore matches the directory form only, so each path is asked in both spellings; outside a git tree nothing is ignored.
+export function ignoredPaths(root: string, paths: readonly string[]): ReadonlySet<string> {
+    // Stryker disable next-line ConditionalExpression,LogicalOperator,BlockStatement: git asked of no path, or outside a repository, answers none; the guard spares the process
+    if (paths.length === 0 || git(root, ['rev-parse', '--git-dir']) === undefined) {
+        return new Set();
+    }
+    const ignored = new Set(
+        ignoredAmong(
+            root,
+            paths.flatMap((path) => [path, `${path}/`]),
+        ),
+    );
 
     return new Set(paths.filter((path) => ignored.has(path) || ignored.has(`${path}/`)));
 }
-
-export const isGitIgnored = (root: string, target: string): boolean =>
-    ignoredPaths(root, [target]).has(target);
 
 // invariant: outside a git tree there is nothing committed.
 export const trackedFiles = (root: string): string[] =>

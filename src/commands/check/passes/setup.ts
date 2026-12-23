@@ -11,7 +11,6 @@ import { lsLintBinary } from '../../../drivers/ls-lint/ls-lint.js';
 import { oxfmtBinary, oxfmtConfig } from '../../../drivers/oxfmt/oxfmt.js';
 import { oxlintBinary, oxlintConfig } from '../../../drivers/oxlint/oxlint.js';
 import { publintBinary } from '../../../drivers/publint/publint.js';
-import { rumdlBinary } from '../../../drivers/rumdl/rumdl.js';
 import { tscBinary } from '../../../drivers/tsc/tsc.js';
 import type { Logs } from '../report/logs.js';
 import type { Selected } from './passes.js';
@@ -24,7 +23,6 @@ export type Tools = {
     oxfmt: string;
     oxlint: string;
     publint: string;
-    rumdl: string;
     tsc: string;
 };
 
@@ -56,7 +54,6 @@ export function toolsOf(): Tools {
         oxfmt: oxfmtBinary(),
         oxlint: oxlintBinary(),
         publint: publintBinary(),
-        rumdl: rumdlBinary(),
         tsc: tscBinary(),
     };
 }

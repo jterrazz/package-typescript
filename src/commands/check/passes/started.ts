@@ -1,9 +1,7 @@
 import {
     architecturePasses,
     commentsPass,
-    docsPass,
     gitignorePass,
-    markdownPass,
     namesPass,
     publishPasses,
     secretsPass,
@@ -29,12 +27,10 @@ export type Started = {
     astro: TimedLaunch | undefined;
     comments: TimedLaunch | undefined;
     config: TimedLaunch | undefined;
-    docs: TimedLaunch | undefined;
     format: TimedLaunch | undefined;
     gitignore: TimedLaunch | undefined;
     knip: TimedLaunch | undefined;
     lint: Timed;
-    markdown: TimedLaunch | undefined;
     names: TimedLaunch | undefined;
     publish: TimedLaunch[];
     secrets: TimedLaunch | undefined;
@@ -55,14 +51,7 @@ async function lintChecked(
 export const writersOf = (
     passes: Pick<
         Started,
-        | 'architecture'
-        | 'astro'
-        | 'comments'
-        | 'config'
-        | 'gitignore'
-        | 'markdown'
-        | 'names'
-        | 'suppressions'
+        'architecture' | 'astro' | 'comments' | 'config' | 'gitignore' | 'names' | 'suppressions'
     >,
 ): (TimedLaunch | undefined)[] => [
     ...passes.architecture,
@@ -70,7 +59,6 @@ export const writersOf = (
     passes.comments,
     passes.config,
     passes.gitignore,
-    passes.markdown,
     passes.names,
     passes.suppressions,
 ];
@@ -111,10 +99,8 @@ export async function started(check: Check, config: TimedLaunch | undefined): Pr
     const checked = check.fix ? undefined : await lintChecked(check);
     const knip = timedLaunch(knipPass(check));
     const gitignore = timedLaunch(await gitignorePass(check));
-    const docs = timedLaunch(docsPass(check));
     const suppressions = timedLaunch(suppressionsPass(check));
     const comments = timedLaunch(commentsPass(check));
-    const markdown = timedLaunch(markdownPass(check));
     const names = timedLaunch(namesPass(check));
     const secrets = timedLaunch(secretsPass(check));
     const astro = timedLaunch(astroPass(check));
@@ -127,7 +113,6 @@ export async function started(check: Check, config: TimedLaunch | undefined): Pr
         comments,
         config,
         gitignore,
-        markdown,
         names,
         suppressions,
     });
@@ -138,12 +123,10 @@ export async function started(check: Check, config: TimedLaunch | undefined): Pr
         astro,
         comments,
         config,
-        docs,
         format,
         gitignore,
         knip,
         lint,
-        markdown,
         names,
         publish,
         secrets,

@@ -122,17 +122,15 @@ async function reported(
     const config = await settled(passes.config);
     const typescript = await settled(passes.typescript);
     const linted = await settledLint(run, passes);
-    const [names, format, knip, gitignore, docs, suppressions, comments, markdown, astro, secrets] =
+    const [names, format, knip, gitignore, suppressions, comments, astro, secrets] =
         await Promise.all(
             [
                 passes.names,
                 passes.format,
                 passes.knip,
                 passes.gitignore,
-                passes.docs,
                 passes.suppressions,
                 passes.comments,
-                passes.markdown,
                 passes.astro,
                 passes.secrets,
             ].map(async (launched) => await settled(launched)),
@@ -151,13 +149,11 @@ async function reported(
         ...labelled('Gitignore (artefacts)', gitignore, true),
         ...labelled('Knip (unused code)', knip),
         ...contributed,
-        ...labelled('Docs (layout)', docs),
         ...labelled('Publish (packaging)', publish),
         ...labelled('Architecture (layer map)', architecture, fix),
         ...labelled('Astro Check', astro),
         ...labelled('Suppressions (directives)', suppressions, fix),
         ...labelled('Comments (styles, scripts, YAML)', comments, fix),
-        ...labelled('Markdown (prose)', markdown, fix),
         ...labelled('Names (tree)', selected('names') ? names : undefined, fix),
         ...labelled('Secrets (credentials)', secrets),
     ];

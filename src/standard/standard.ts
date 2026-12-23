@@ -61,7 +61,6 @@ export default defineStandard({
             'volta',
             'workspaces',
         ],
-        markdown: { refusesDashes: true },
         memberRoots: ['apps', 'packages'],
         mutation: {
             glue: {

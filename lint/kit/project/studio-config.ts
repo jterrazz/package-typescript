@@ -1,9 +1,10 @@
 // outside: Node loads the file as oxlint loads `oxlint.config.ts`, by a dynamic `import()`. Without
 // `"type": "module"` Node warns while reparsing it as ESM, so the reader loads it with that warning off.
 
-import { existsSync, statSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { join } from 'node:path';
+import { existsSync, realpathSync, statSync } from 'node:fs';
+// outside: Bun has no `registerHooks`, and refuses to load a module that imports by name what is not there; read off the module, it is asked for only where Node reads a settings file.
+import nodeModule, { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 
@@ -67,6 +68,40 @@ async function quietly(load: () => unknown): Promise<unknown> {
     }
 }
 
+// invariant: a path beside the settings file and a name its own manifest maps are that repository's, never the toolchain's; an address names one place wherever it is asked from.
+const isItsOwn = (specifier: string): boolean =>
+    specifier.startsWith('.') || specifier.startsWith('#');
+
+// outside: a repository with no `package.json` installs nothing: `npx` lays the presets its settings file imports beside the toolchain it runs, where Node never looks from that file. A project's own install answers for a project, so a dependency it forgot to declare still fails.
+async function besideTheToolchain(path: string, load: () => Promise<unknown>): Promise<unknown> {
+    if (existsSync(join(dirname(path), 'package.json'))) {
+        return await load();
+    }
+    // outside: Node names a module's importer by its real path.
+    const { href } = pathToFileURL(realpathSync(path));
+    const hooks = nodeModule.registerHooks({
+        resolve(specifier, context, nextResolve) {
+            try {
+                return nextResolve(specifier, context);
+            } catch (error) {
+                if (isItsOwn(specifier) || context.parentURL?.split('?')[0] !== href) {
+                    throw error;
+                }
+                try {
+                    return nextResolve(specifier, { ...context, parentURL: import.meta.url });
+                } catch {
+                    throw error;
+                }
+            }
+        },
+    });
+    try {
+        return await load();
+    } finally {
+        hooks.deregister();
+    }
+}
+
 // invariant: a unit's base presets read the packages its own manifest declares.
 const boundTo =
     (unit: string, base: BasePresets): BasePresets =>
@@ -82,7 +117,12 @@ export async function readConfig(unit: string, unbound: BasePresets): Promise<Re
     try {
         // Stryker disable next-line StringLiteral: an empty import specifier fails the bundle every spec runs, so the mutant can reach no test
         const specifier = `${pathToFileURL(path).href}?mtime=${String(statSync(path).mtimeMs)}`;
-        return resolvedFrom(declaredOf(await quietly(async () => await import(specifier))), base);
+        const loadedModule = await quietly(
+            async () =>
+                await besideTheToolchain(path, async () => (await import(specifier)) as unknown),
+        );
+
+        return resolvedFrom(declaredOf(loadedModule), base);
     } catch (error) {
         return { ...resolveConfig(NOTHING_DECLARED, base), problem: failed(error) };
     }
@@ -121,7 +161,10 @@ export async function synchronousLoadProblem(unit: string): Promise<null | strin
         return null;
     }
     try {
-        await quietly(() => loadModule(path));
+        await quietly(
+            async () =>
+                await besideTheToolchain(path, async () => (await loadModule(path)) as unknown),
+        );
 
         return null;
     } catch (error) {

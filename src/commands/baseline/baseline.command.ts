@@ -17,7 +17,7 @@ import { lsLintBinary } from '../../drivers/ls-lint/ls-lint.js';
 import { filesFormatted, oxfmtBinary, oxfmtConfig } from '../../drivers/oxfmt/oxfmt.js';
 import { oxlintBinary, oxlintConfig, suppressionsRecorded } from '../../drivers/oxlint/oxlint.js';
 import { cruisesArchitecture } from '../check/passes/checker-passes.js';
-import { holdsContentOnly } from '../check/passes/content.js';
+import { holdsContentOnly, presetsJudging } from '../check/passes/content.js';
 import { membersOf, verbatimHere } from '../check/passes/setup.js';
 import { badge, print } from '../terminal.js';
 
@@ -85,7 +85,7 @@ async function recordedMembers(scratch: string): Promise<number> {
 async function debtHoldingCheckersOf(unit: string): Promise<PresetChecker[]> {
     const { resolved } = await readSettings(unit);
 
-    return resolved.presets.flatMap(({ baseline: sections = [], checker: contributed }) =>
+    return presetsJudging(resolved).flatMap(({ baseline: sections = [], checker: contributed }) =>
         contributed === undefined || sections.length === 0 ? [] : [contributed],
     );
 }

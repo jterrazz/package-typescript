@@ -27,10 +27,6 @@ runs:
 
           ✓ Passed ({{duration}})
 
-           RUN  Markdown (prose)
-
-          ✓ Passed ({{duration}})
-
            RUN  Names (tree)
 
           ✓ Passed ({{duration}})
@@ -71,10 +67,6 @@ runs:
           ✓ Passed ({{duration}})
 
            RUN  Suppressions (directives)
-
-          ✓ Passed ({{duration}})
-
-           RUN  Markdown (prose)
 
           ✓ Passed ({{duration}})
 

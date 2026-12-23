@@ -37,11 +37,6 @@
     {
         "audience": "consumer",
         "channel": "checker",
-        "id": "docs"
-    },
-    {
-        "audience": "consumer",
-        "channel": "checker",
         "id": "publish"
     },
     {
@@ -63,11 +58,6 @@
         "audience": "consumer",
         "channel": "checker",
         "id": "comments"
-    },
-    {
-        "audience": "consumer",
-        "channel": "checker",
-        "id": "markdown"
     },
     {
         "audience": "consumer",

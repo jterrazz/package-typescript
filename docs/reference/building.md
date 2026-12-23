@@ -1,6 +1,6 @@
 # Building
 
-Three commands cover a project's build and run: `build` produces `dist/`, `start` and `dev` run it. A fourth, `tsc`, passes the compiler through for the one thing they do not do. The pipeline is [tsdown](https://tsdown.dev) over [Rolldown](https://rolldown.rs): it transpiles, bundles and emits the declarations, from a config the command derives and hands over. A project keeps no `tsdown.config.ts`, and the [Config (one file) pass](quality-checks.md#the-config-one-file-pass) refuses one.
+What `typescript build` compiles, and where it writes it. You configure nothing: it reads your `package.json`, which already names what you publish. `start` and `dev` run the result, and `tsc` passes the compiler through for the one thing they do not do. The pipeline is [tsdown](https://tsdown.dev) over [Rolldown](https://rolldown.rs): it transpiles, bundles and emits the declarations, from a config the command derives and hands over. A project keeps no `tsdown.config.ts`, and the [Config (one file) pass](quality-checks.md#the-config-one-file-pass) refuses one.
 
 | Command            | Produces                                                             | For                                      |
 | ------------------ | -------------------------------------------------------------------- | ---------------------------------------- |

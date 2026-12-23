@@ -13,7 +13,6 @@ runs:
             build        Build the entries the manifest publishes, as its conditions ask
             start        Run the built application
             dev          Build, run, and rebuild on changes
-            docs-layout  Check a repository's docs/ against the manual's shape
             doctor       Report the installed tool versions against the declared ranges, and the file every setting comes from
             mutation     Measure the tests against mutants of the lines the change reaches (--mutate <ranges> names others)
             baseline     Record the debt: oxlint's in .studio/oxlint-suppressions.json, the rest in .studio/baseline.json
@@ -29,7 +28,6 @@ runs:
             typescript build
             typescript start
             typescript dev
-            typescript docs-layout .
             typescript doctor
             typescript mutation
             typescript baseline

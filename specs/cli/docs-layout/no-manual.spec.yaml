@@ -1,7 +1,0 @@
-description: names a repository that carries no manual at all
-fixture: ./__fixtures__/no-manual/
-runs:
-    - command: docs-layout .
-      exit: 1
-      stdout: |
-          docs/:1:1: error docs(manual-present): docs/ is missing: every repository carries its own manual, starting at docs/README.md

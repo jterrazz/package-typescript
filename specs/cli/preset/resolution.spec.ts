@@ -40,10 +40,6 @@ describe('resolution', () => {
 
             ✓ Passed ({{duration}})
 
-             RUN  Markdown (prose)
-
-            ✓ Passed ({{duration}})
-
              RUN  Names (tree)
 
             ✓ Passed ({{duration}})
@@ -60,7 +56,7 @@ describe('resolution', () => {
               suppressions                        0
               .studio/oxlint-suppressions.json    nothing held
               .studio/baseline.json › typescript  nothing held
-              tool versions                       tsrs absent, oxlint absent, oxfmt absent, knip absent, dependency-cruiser absent, ls-lint absent, rumdl absent
+              tool versions                       tsrs absent, oxlint absent, oxfmt absent, knip absent, dependency-cruiser absent, ls-lint absent
 
              END  Finalizing quality checks
 

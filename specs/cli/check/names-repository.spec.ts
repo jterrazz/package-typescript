@@ -22,10 +22,10 @@ const names = (makefile?: 'four' | 'more' | 'six') => {
         : chain.fixture(file(`../__fixtures__/names/repository/makefiles/${makefile}/Makefile`));
 };
 
-const TREE_PASSES = onlyPasses('suppressions', 'markdown', 'names', 'secrets');
+const TREE_PASSES = onlyPasses('suppressions', 'names', 'secrets');
 
 const GATES = {
-    ...onlyPasses('oxlint', 'markdown', 'names', 'secrets'),
+    ...onlyPasses('oxlint', 'names', 'secrets'),
     PATH: pathWithoutGitleaks(),
 };
 
@@ -72,11 +72,6 @@ describe('names-repository', () => {
              RUN  Oxlint Check
 
             data/scratch.ts:2:5: error eslint(no-debugger): \`debugger\` statement is not allowed help: Remove the debugger statement
-            ✗ Failed with exit code 1 ({{duration}})
-
-             RUN  Markdown (prose)
-
-            data/NOTES.md:3:16: error markdown(link-resolves): Relative link './missing.md' does not exist
             ✗ Failed with exit code 1 ({{duration}})
 
              RUN  Names (tree)
@@ -132,10 +127,6 @@ describe('names-repository', () => {
              START  Running quality checks
 
              RUN  Oxlint Check
-
-            ✓ Passed ({{duration}})
-
-             RUN  Markdown (prose)
 
             ✓ Passed ({{duration}})
 
@@ -201,11 +192,6 @@ describe('names-repository', () => {
             found: nothing to read under {{workdir}}: git ignores every file it holds · why: a sweep that reads nothing would turn every gate above it green · fix: take the project's files out of .gitignore, then run again · read: docs/reference/quality-checks.md#an-unreadable-tree
             ✗ Failed with exit code 1 ({{duration}})
 
-             RUN  Markdown (prose)
-
-            found: nothing to read under {{workdir}}: git ignores every file it holds · why: a sweep that reads nothing would turn every gate above it green · fix: take the project's files out of .gitignore, then run again · read: docs/reference/quality-checks.md#an-unreadable-tree
-            ✗ Failed with exit code 1 ({{duration}})
-
              RUN  Names (tree)
 
             found: nothing to read under {{workdir}}: git ignores every file it holds · why: a sweep that reads nothing would turn every gate above it green · fix: take the project's files out of .gitignore, then run again · read: docs/reference/quality-checks.md#an-unreadable-tree
@@ -237,11 +223,6 @@ describe('names-repository', () => {
              START  Running quality checks
 
              RUN  Suppressions (directives)
-
-            found: nothing to read under {{workdir}}: it holds folders and no file · why: a sweep that reads nothing would turn every gate above it green · fix: add the project's files, then run again · read: docs/reference/quality-checks.md#an-unreadable-tree
-            ✗ Failed with exit code 1 ({{duration}})
-
-             RUN  Markdown (prose)
 
             found: nothing to read under {{workdir}}: it holds folders and no file · why: a sweep that reads nothing would turn every gate above it green · fix: add the project's files, then run again · read: docs/reference/quality-checks.md#an-unreadable-tree
             ✗ Failed with exit code 1 ({{duration}})

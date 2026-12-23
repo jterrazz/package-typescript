@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, onTestFinished, test } from 'vitest';
 
 import type { BasePresets } from '../preset.js';
-import { readConfig, readConfigSync } from '../studio-config.js';
+import { readConfig, readConfigSync, synchronousLoadProblem } from '../studio-config.js';
 
 function unitWith(files: Readonly<Record<string, string>>): string {
     const unit = mkdtempSync(join(tmpdir(), 'studio-config-'));
@@ -136,6 +136,71 @@ describe('studio-config', () => {
         expect([warned, process.emitWarning === emitter]).toStrictEqual([
             ['kept', 'plain', 'typed', 'nulled'],
             true,
+        ]);
+    });
+
+    test('synchronousLoadProblem — a repository with no package.json reaches the presets installed beside the toolchain, and a project its own install alone', async () => {
+        // Given - the same settings file importing a package the toolchain installs, in a folder that installs nothing and in one with a manifest, and one importing a package nobody installed
+        const settings = "import 'publint';\nexport default {};\n";
+        const units = [
+            unitWith({ 'studio.config.ts': settings }),
+            unitWith({ 'package.json': MANIFEST, 'studio.config.ts': settings }),
+            unitWith({ 'studio.config.ts': "import '@jterrazz/absent';\n" }),
+        ];
+
+        // When - each is loaded
+        const problems = await Promise.all(
+            units.map(async (unit) => await synchronousLoadProblem(unit)),
+        );
+
+        // Then - the first loads, and each other is told of the package its own file asked for
+        expect(problems.map((problem) => problem?.split(' imported from ')[0])).toStrictEqual([
+            undefined,
+            "Cannot find package 'publint'",
+            "Cannot find package '@jterrazz/absent'",
+        ]);
+    });
+
+    test('synchronousLoadProblem — looks beside the toolchain for a package alone, never for a path or a name of the repository', async () => {
+        // Given - settings importing a file the toolchain holds beside its own, a name its manifest maps, and a module that imports what the settings may
+        const units = [
+            unitWith({ 'studio.config.ts': "import './json.ts';\n" }),
+            unitWith({ 'studio.config.ts': "import '#checker';\n" }),
+            unitWith({
+                'other.ts': "import 'publint';\n",
+                'studio.config.ts': "import './other.ts';\n",
+            }),
+        ];
+
+        // When - each is loaded
+        const problems = await Promise.all(
+            units.map(async (unit) => await synchronousLoadProblem(unit)),
+        );
+
+        // Then - none reaches the toolchain's own
+        expect(problems.map((problem) => problem?.split(/ ['"]/u)[0])).toStrictEqual([
+            'Cannot find module',
+            'Package import specifier',
+            'Cannot find package',
+        ]);
+    });
+
+    test('synchronousLoadProblem — stops looking beside the toolchain once the settings are read, even when they do not load', async () => {
+        // Given - a repository that installs nothing, its settings asking for a package nobody has
+        const unit = unitWith({ 'studio.config.ts': "import '@jterrazz/absent';\n" });
+        const first = await synchronousLoadProblem(unit);
+
+        // When - it becomes a project, asking for a package it never declared
+        writeFileSync(join(unit, 'package.json'), MANIFEST);
+        writeFileSync(join(unit, 'studio.config.ts'), "import 'publint';\n");
+        const second = await synchronousLoadProblem(unit);
+
+        // Then - Node alone answers for a project
+        expect(
+            [first, second].map((problem) => problem?.split(' imported from ')[0]),
+        ).toStrictEqual([
+            "Cannot find package '@jterrazz/absent'",
+            "Cannot find package 'publint'",
         ]);
     });
 });

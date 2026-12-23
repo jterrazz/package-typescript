@@ -5,6 +5,7 @@ import { readSettings } from '../../../../lint/index.rules.js';
 import type { PresetChecker } from '../../../../lint/kit/project/preset.js';
 import { SETTINGS_FILE } from '../../../../lint/kit/project/studio-config.js';
 import { presetChecker } from '../../../drivers/checker/checker.js';
+import { presetsJudging } from './content.js';
 import type { Launched } from './launched.js';
 import type { Check } from './setup.js';
 
@@ -13,7 +14,9 @@ export type PresetRun = Launched & { label: string; root: boolean };
 async function presetCheckersOf(unit: string): Promise<PresetChecker[]> {
     const { resolved } = await readSettings(unit);
 
-    return resolved.presets.flatMap(({ checker }) => (checker === undefined ? [] : [checker]));
+    return presetsJudging(resolved).flatMap(({ checker }) =>
+        checker === undefined ? [] : [checker],
+    );
 }
 
 type Planned = { args: string[]; checker: PresetChecker; root: boolean };

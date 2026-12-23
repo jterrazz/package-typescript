@@ -26,10 +26,6 @@ runs:
           index.ts rewritten: the directive now names the checker this project runs
           ✗ Failed with exit code 1 ({{duration}})
 
-           RUN  Markdown (prose)
-
-          ✓ Passed ({{duration}})
-
            RUN  Names (tree)
 
           ✓ Passed ({{duration}})

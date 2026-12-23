@@ -1,6 +1,6 @@
 # Commands
 
-Every command of the `typescript` binary. `check` and `fix` are the two a project runs every day; the rest build, run, test, measure, or adopt a release. `check`, `test` and `mutation` answer a tree they already proved green from that proof, and run nothing ([Quality checks § A tree proven green](quality-checks.md#a-tree-proven-green)).
+Every command of the `typescript` binary, its flags, and the page that explains it. You run `check` and `fix` every day. The rest build, run, test, measure, or take a new release. `check`, `test` and `mutation` answer a tree they already proved green from that proof, and run nothing ([Quality checks § A tree proven green](quality-checks.md#a-tree-proven-green)).
 
 ```bash
 npx typescript build           # Build what the manifest publishes (ESM, CJS where it names one, types); --watch rebuilds on change and runs nothing
@@ -12,7 +12,6 @@ npx typescript doctor          # Installed tool versions against the declared ra
 npx typescript baseline        # Record today's debt so that it may only fall
 npx typescript test            # The project's test script over the test files the change reaches, unless this tree is proven green for it
 npx typescript mutation        # The module tests over the change, then the whole suite over the changed lines they leave
-npx typescript docs-layout .   # Check a repository's docs/ against the manual's shape
 npx typescript gate-lock       # Refuse while a running gate holds this checkout, naming its pid
 npx typescript rehearse        # The gate on Linux, in Docker, on a fresh clone of the branch, before a tag
 npx typescript clean           # Remove .artifacts/ (dist/ stays: it is the product)
@@ -26,7 +25,6 @@ npx typescript tsc             # The TypeScript 7 compiler, passed through
 | `doctor`, `baseline`           | [Adopt a stricter release](../guides/adopt-a-stricter-release.md#the-two-gestures)                          |
 | `mutation`                     | [Quality checks § Mutation](quality-checks.md#mutation)                                                     |
 | `test`                         | [Quality checks § The test files a change reaches](quality-checks.md#the-test-files-a-change-reaches)       |
-| `docs-layout`                  | [Quality checks § Outside an npm project](quality-checks.md#outside-an-npm-project)                         |
 | `clean`                        | [Getting started § Where a tool's output goes](../start/getting-started.md#where-a-tools-output-goes)       |
 | `gate-lock`                    | [Quality checks § One gate per checkout](quality-checks.md#one-gate-per-checkout)                           |
 | `rehearse`                     | [A rehearsal on Linux](#a-rehearsal-on-linux), below                                                        |
@@ -44,7 +42,6 @@ Each command reads only the flags it declares, and refuses any other line before
 | `fix`, `baseline`                              | no flag                                                                       |
 | `mutation`                                     | `--cold`, `--mutate <ranges>`, `--report html` and `--since <ref>`, each once |
 | `rehearse`                                     | `--branch <name>` and `--targets <targets>`, each once                        |
-| `docs-layout`                                  | one `<root>`, the working directory when none is named                        |
 | `build`, `dev`, `doctor`, `clean`, `gate-lock` | nothing                                                                       |
 | `start`                                        | every argument, handed to the application; after `--`, `-h` and `--help` too  |
 | `tsc`                                          | every argument, the compiler's own, its `--help` included                     |
@@ -53,7 +50,7 @@ A flag the command does not declare, one given twice that the table does not say
 
 ## A rehearsal on Linux
 
-A gate green on a Mac proves little about the GitHub runner that publishes a release: the first runs of one release failed on five differences of host no local gate could see (oxlint's report form under `GITHUB_ACTIONS`, a Node patch, vitest's colours under `CI`, Linux's `ps`, and a root run reading fixtures a non-root runner cannot). `typescript rehearse` runs the gate as that runner does, before the tag:
+A check that is green on a Mac proves little about the GitHub runner that publishes a release. The first runs of one release failed on five differences of host no local gate could see (oxlint's report form under `GITHUB_ACTIONS`, a Node patch, vitest's colours under `CI`, Linux's `ps`, and a root run reading fixtures a non-root runner cannot). `typescript rehearse` runs the gate as that runner does, before the tag:
 
 - a fresh clone of the branch checked out (`--branch <name>` names another), so what is rehearsed is what is committed, never the working tree;
 - in `node:24` under Docker, with `--init`, `CI=true` and `GITHUB_ACTIONS=true`, and none of the host's variables;

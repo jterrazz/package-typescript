@@ -1,3 +1,0 @@
-# Developing
-
-The gesture.

@@ -1,4 +1,4 @@
-const entries = ['/config', '/docs', '/oxfmt', '/oxlint', '/rules'];
+const entries = ['/config', '/oxfmt', '/oxlint', '/rules'];
 
 for (const entry of entries) {
     const loaded = await import(`@jterrazz/typescript${entry}`);

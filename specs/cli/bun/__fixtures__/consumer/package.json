@@ -1,0 +1,14 @@
+{
+    "name": "consumer",
+    "version": "1.0.0",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "compiled": "bun build --compile --outfile lesson lesson.mjs && ./lesson",
+        "interpreted": "bun lesson.mjs"
+    },
+    "devDependencies": {
+        "@jterrazz/typescript": "11.0.0",
+        "bun": "1.5.0"
+    }
+}

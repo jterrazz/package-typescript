@@ -1,19 +1,68 @@
 # @jterrazz/typescript
 
-The whole TypeScript toolchain of a project in one devDependency: it builds, type-checks, lints and formats, and it judges the repository's shape. A project keeps one settings file, `studio.config.ts`, that says what it is; the editor files derived from it (`tsconfig.json`, `oxlint.config.ts`, `oxfmt.config.ts`), which `typescript fix` writes and `typescript check` holds to their derived content; a `Makefile` and a short manual. It runs two commands, `typescript check` and `typescript fix`. Nothing else needs configuring, and nothing needs keeping in sync between projects.
+One development dependency that builds, type-checks, lints and formats a
+TypeScript project, and finds the mistakes your tests let through. You describe
+the project in one line. Every tool is then configured for you.
 
 ## Why it exists
 
-Every project that wires tsc, a linter, a formatter, a bundler and an unused-code finder by hand ends up with its own opinion of each, and the opinions drift. This package holds one rulebook, where every rule of every plugin it loads is decided by name. Every project gets the same answer, and a stricter release reaches all of them through one version bump.
+You forget one `await`:
 
-The work itself runs in fast native tools wherever one exists: [Oxc](https://oxc.rs) and [Rolldown](https://rolldown.rs) through [tsdown](https://tsdown.dev) for the build, [tsrs](https://github.com/oxc-project/tsrs) for types, [Oxlint](https://oxc.rs/docs/guide/usage/linter) and [Oxfmt](https://oxc.rs/docs/guide/usage/formatter) for lint and format, [Knip](https://knip.dev) for unused code, and a few more for packaging, layers, Markdown and names.
+```ts
+import { appendFile } from 'node:fs/promises';
 
-## In 30 seconds
+async function saveOrder(order: string): Promise<void> {
+    await appendFile('orders.log', order);
+}
 
-Requires Node 24 or later, and npm, pnpm or bun.
+saveOrder('two coffees');
+process.stdout.write('order saved\n');
+```
 
-```bash
-npm install @jterrazz/typescript @types/node --save-dev
+TypeScript accepts it. The program prints `order saved` before the order is on
+disk. The day the disk is full, the customer reads the same words, and nothing
+was saved.
+
+A linter can catch this, once you have chosen it, enabled the right rule and
+given it the types. Then come the formatter, the bundler and the unused code
+finder, each with its own configuration. Copy that setup into ten projects, and
+within a year you have ten different setups. This package keeps one, and a
+version bump brings each improvement to every project.
+
+## How it works
+
+You say what the project is. The package picks the rules, writes the files your
+editor needs, and runs the tools together.
+
+```text
+studio.config.ts
+"an api, on Node"
+        │
+        ▼
+ typescript fix ──▶ writes the editor
+        │           files, repairs what
+        │           a machine can
+        ▼
+ typescript check ▶ types, lint, format,
+                    unused code, layers,
+                    names, secrets
+```
+
+- **The tools are fast and known.** [tsrs](https://github.com/oxc-project/tsrs)
+  checks types, [Oxlint and Oxfmt](https://oxc.rs) lint and format,
+  [Knip](https://knip.dev) finds unused code, and
+  [tsdown](https://tsdown.dev) builds.
+- **Every lint rule is decided.** It is an error, or it is off for a recorded
+  reason. Nothing is a warning, because nobody reads the hundredth one.
+- **An old project can start today.** `typescript baseline` records the problems
+  you already have, and the count may only go down.
+
+## Try it
+
+You need Node 24 or later, and a `package.json` that says `"type": "module"`.
+
+```sh
+npm install --save-dev @jterrazz/typescript @types/node
 ```
 
 ```ts
@@ -23,22 +72,52 @@ import { defineConfig } from '@jterrazz/typescript/config';
 export default defineConfig({ kind: 'api', platform: 'node' });
 ```
 
-```bash
-npx typescript fix     # writes tsconfig.json, oxlint.config.ts and oxfmt.config.ts from the declaration
-npx typescript check   # every quality pass, in parallel; each finding names what, why, how to fix, and the page to read
+```sh
+npx typescript fix
+npx typescript check
 ```
 
-A project carries `"type": "module"` in its `package.json`. In a git repository `check` also asks for a `Makefile` and a manual; [Getting started](docs/start/getting-started.md) takes a project the whole way, every file complete as written.
+With the code above in `src/index.ts`, the check stops on the forgotten `await`:
 
-A green `check` is kept for the content it ran on, so the same tree, install and toolchain check again in a second; `typescript test` and `typescript mutation` keep theirs the same way ([Quality checks](docs/reference/quality-checks.md#a-tree-proven-green)), and `typescript test` runs only the test files the change reaches ([Quality checks](docs/reference/quality-checks.md#the-test-files-a-change-reaches)).
+```text
+ RUN  Oxlint Check
 
-On a GitHub runner, `check` prints one line per pass, folds each raw log, annotates each finding on its line and appends a table of its passes to the job's summary ([Quality checks](docs/reference/quality-checks.md#on-a-github-runner)).
+  x typescript(no-floating-promises):
+    Promises must be awaited, add void
+    operator to ignore.
+   ,-[src/index.ts:7:1]
+ 7 | saveOrder('two coffees');
 
-Before a release is tagged, `npx typescript rehearse` runs the gate on Linux, in Docker, on a fresh clone of the branch, as the GitHub runner that publishes it will ([Commands](docs/reference/commands.md#a-rehearsal-on-linux)).
+✗ Failed with exit code 1 (0.6s)
+```
 
-## Documentation
+The message is shortened here to fit a phone. Write `await saveOrder('two coffees');`
+and run it again. The last line becomes:
 
-The manual lives in [`docs/`](docs/README.md), which opens on a map of its pages: a tutorial to start, guides for a task, concepts for the why, and a reference to look a pass, a rule or a setting up. The package ships it, so a project that installed the toolchain reads it at `node_modules/@jterrazz/typescript/docs/`. The [`studio-typescript`](https://github.com/jterrazz/package-typescript/blob/main/skills/studio-typescript/SKILL.md) Claude Code skill routes an agent into the right page. The API is the types.
+```text
+✓ All checks passed
+```
+
+In a git repository, `check` also asks for a `Makefile`, so that every project
+answers the same commands. [Getting started](docs/start/getting-started.md) gives
+you one to copy.
+
+## Find your way
+
+| You want to                        | Read                                                                     |
+| ---------------------------------- | ------------------------------------------------------------------------ |
+| Set up a new project, step by step | [Getting started](docs/start/getting-started.md)                         |
+| Add it to a project that has code  | [Bring it to an existing project](docs/guides/adopt-on-existing-code.md) |
+| Understand the ideas behind it     | [The ideas](docs/concepts/ideas.md)                                      |
+| Know why a check failed            | [Quality checks](docs/reference/quality-checks.md)                       |
+| Change a setting                   | [Configuration](docs/reference/configuration.md)                         |
+| Know why a lint rule is on or off  | [Lint presets](docs/reference/lint-presets.md)                           |
+| Change this package                | [Develop](docs/guides/develop.md)                                        |
+| See every page                     | [The map](docs/README.md)                                                |
+
+The pages ship with the package, so you can also read them offline in
+`node_modules/@jterrazz/typescript/docs/`. The checks on a repository's own pages
+come from a sibling, [`@jterrazz/documentation`](https://github.com/jterrazz/package-documentation).
 
 ## License
 

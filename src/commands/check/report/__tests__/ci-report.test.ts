@@ -216,7 +216,7 @@ describe('ci-report', () => {
                     writes: true,
                 }),
                 ciPassPrinted(logs, {
-                    label: 'Docs (layout)',
+                    label: 'Knip (unused code)',
                     log: logs.at('silent.log'),
                     seconds: 1,
                     status: 1,
@@ -238,7 +238,7 @@ describe('ci-report', () => {
                 'chatter',
                 '::<token>::',
                 '::endgroup::',
-                'docs          ✗ 1 error · 1.0s',
+                'unused        ✗ 1 error · 1.0s',
                 '',
             ].join('\n'),
         );
@@ -246,7 +246,7 @@ describe('ci-report', () => {
             ['config(project-declared)'],
             [],
             [],
-            ['docs'],
+            ['unused'],
         ]);
     });
 

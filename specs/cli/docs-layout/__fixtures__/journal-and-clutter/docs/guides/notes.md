@@ -1,3 +1,0 @@
-# Notes
-
-A grab bag.
