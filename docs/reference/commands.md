@@ -1,6 +1,6 @@
 # Commands
 
-Every command of the `typescript` binary. `check` and `fix` are the two a project runs every day; the rest build, run, test, measure, or adopt a release. `check`, `test` and `mutation` answer a tree they already proved green from that proof, and run nothing ([Quality checks § A tree proven green](quality-checks.md#a-tree-proven-green)).
+Every command of the `typescript` binary, its flags, and the page that explains it. You run `check` and `fix` every day. The rest build, run, test, measure, or take a new release. `check`, `test` and `mutation` answer a tree they already proved green from that proof, and run nothing ([Quality checks § A tree proven green](quality-checks.md#a-tree-proven-green)).
 
 ```bash
 npx typescript build           # Build what the manifest publishes (ESM, CJS where it names one, types); --watch rebuilds on change and runs nothing
@@ -50,7 +50,7 @@ A flag the command does not declare, one given twice that the table does not say
 
 ## A rehearsal on Linux
 
-A gate green on a Mac proves little about the GitHub runner that publishes a release: the first runs of one release failed on five differences of host no local gate could see (oxlint's report form under `GITHUB_ACTIONS`, a Node patch, vitest's colours under `CI`, Linux's `ps`, and a root run reading fixtures a non-root runner cannot). `typescript rehearse` runs the gate as that runner does, before the tag:
+A check that is green on a Mac proves little about the GitHub runner that publishes a release. The first runs of one release failed on five differences of host no local gate could see (oxlint's report form under `GITHUB_ACTIONS`, a Node patch, vitest's colours under `CI`, Linux's `ps`, and a root run reading fixtures a non-root runner cannot). `typescript rehearse` runs the gate as that runner does, before the tag:
 
 - a fresh clone of the branch checked out (`--branch <name>` names another), so what is rehearsed is what is committed, never the working tree;
 - in `node:24` under Docker, with `--init`, `CI=true` and `GITHUB_ACTIONS=true`, and none of the host's variables;

@@ -1,6 +1,6 @@
 # Glossary
 
-The words this manual uses, one meaning each.
+The words this manual uses, one meaning each. The three you meet first: a **pass** asks a question, a **finding** is a wrong answer, and the **ratchet** lets an old one stay while you fix it.
 
 ## Running the gate
 
@@ -31,7 +31,5 @@ One word per meaning:
 
 - **Ground**: the folders a test stands on rather than code: `__fixtures__/`, `__expected__/`, `__seeds__/` and `__requests__/`, wherever they sit. The linter, the formatter, knip and tsc leave them out ([Lint presets § Unused code](lint-presets.md#unused-code-knip)).
 - **Specimen**: a small project per kind under this package's `specs/kinds/<kind>/`, into which the specs install the packed packages to prove that kind's gestures ([Configuration § Kind and platform](configuration.md#kind-and-platform)).
-
-## The two shapes
-
 - **The root spine**: the folders a repository root may hold without declaring them ([Quality checks § The root spine](quality-checks.md#the-root-spine)).
+- **The family**, or **the estate**: the repositories that already run this toolchain. Its rules were measured there.

@@ -19,7 +19,7 @@ for package in package-typescript package-test; do
 done
 ```
 
-`--ignore-scripts` keeps `prepare` from rebuilding `dist/` while the tarball is read: the build is the checkout's, as gated.
+`--ignore-scripts` keeps a `prepare` script, where a package has one, from rebuilding `dist/` while the tarball is read: the build is the checkout's, as gated.
 
 ### 2. Name the tarballs
 
@@ -27,8 +27,8 @@ Whatever the package manager, with the versions you packed:
 
 ```bash
 npm pkg set \
-  "devDependencies.@jterrazz/typescript=file:.artifacts/packages/jterrazz-typescript-11.0.0.tgz" \
-  "devDependencies.@jterrazz/test=file:.artifacts/packages/jterrazz-test-17.0.0.tgz"
+  "devDependencies.@jterrazz/typescript=file:.artifacts/packages/jterrazz-typescript-13.0.0.tgz" \
+  "devDependencies.@jterrazz/test=file:.artifacts/packages/jterrazz-test-19.0.1.tgz"
 ```
 
 A workspace member names the same tarballs relative to itself (`file:../../.artifacts/packages/...`).
@@ -77,7 +77,7 @@ touch node_modules/.install
 
 ## The peer range stays on npm
 
-`@jterrazz/test` peers on `@jterrazz/typescript`, and its manifest keeps that peer at the registry range (`^11.0.0`) for the whole development: only its devDependency is a `file:`. A peer written as `file:../package-typescript` warned in every consumer.
+`@jterrazz/test` peers on `@jterrazz/typescript`, and its manifest keeps that peer at the registry range (`^12.0.0 || ^13.0.0`) for the whole development: only its devDependency is a `file:`. A peer written as `file:../package-typescript` warned in every consumer.
 
 ## Taking a new build
 

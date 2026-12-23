@@ -1,6 +1,19 @@
 # Quality checks
 
-`typescript check` runs every quality pass in parallel and fails on any finding; `typescript fix` repairs what can be repaired without a human. This page is the reference of both: one section per pass, in the order a run prints them, then the ratchet that holds a project's debt and the drift report that closes every run.
+Your check failed, and you want to know what a pass asks and how to satisfy it. Find its name below, or follow the `read:` a finding ends with.
+
+| You see                                    | Go to                                                                           |
+| ------------------------------------------ | ------------------------------------------------------------------------------- |
+| A pass name you do not know                | [The passes](#the-passes), one row each                                         |
+| `names(...)`                               | [Names](#the-names-tree-pass)                                                   |
+| `config(...)`                              | [Config](#the-config-one-file-pass)                                             |
+| `architecture(...)`                        | [Architecture](#the-architecture-layer-map-pass)                                |
+| `suppressions(...)`                        | [Suppressions](#the-suppressions-directives-pass)                               |
+| A count that grew, or fell                 | [The ratchet](#the-ratchet)                                                     |
+| A mutant that survived                     | [Mutation](#mutation), then [Triage a survivor](../guides/triage-a-survivor.md) |
+| A lint rule such as `no-floating-promises` | [Lint presets](lint-presets.md#the-catalogue)                                   |
+
+`typescript check` runs every pass and fails on any finding. `typescript fix` repairs what needs no human. In this page, "the estate" and "the family" both mean the repositories that already run this toolchain, where its rules were measured.
 
 ## Reading a run
 
@@ -534,7 +547,7 @@ The Astro pass runs each site’s own `astro check` over its templates. Oxfmt re
 
 ## The drift report
 
-Not a pass: a report, printed at the end of every `check`. Four numbers, because the alternative is what the estate had: twenty-eight repositories each quietly a little further from the shared rulebook, and nobody able to say by how much without opening twenty-eight config files.
+Not a pass: a report, printed at the end of every `check`. It says how far you stand from the shared rules, because the alternative is what the estate had: twenty-eight repositories each quietly a little further from the shared rulebook, and nobody able to say by how much without opening twenty-eight config files.
 
 ```text
  DRIFT  Deviations from the profile

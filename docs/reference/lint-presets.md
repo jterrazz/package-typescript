@@ -1,6 +1,10 @@
 # Lint presets
 
-The rulebook: what the Oxlint pass holds a project to. Every rule of every plugin this package loads is decided by name, either on at `error` or `off` with a recorded reason. A profile is a tested slice of that rulebook for one platform, which the project's declared `platform` picks in `studio.config.ts` ([Getting started](../start/getting-started.md#1-declare-what-the-project-is)). The page opens on the laws every decision follows, then the profiles, then the decisions worth explaining, and ends on the full catalogue, generated from the rulebook itself.
+Every lint rule this package decides, and why it is on or off. Looking for one rule? Search its name in [the catalogue](#the-catalogue) at the end. To change one in your project, use [`typescript.oxlint`](configuration.md#the-lint-rules).
+
+An example: `typescript/no-floating-promises` is on, so a forgotten `await` fails the check. Every rule is like that one, an `error`, or it is `off` with a recorded reason. A **profile** is the set of rules for one platform, and the `platform` you declare in [`studio.config.ts`](../start/getting-started.md#1-declare-what-the-project-is) picks it.
+
+"The estate" below means the repositories that already run this toolchain, where a rule's false alarms were counted.
 
 ## The four laws
 
