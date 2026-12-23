@@ -1,68 +1,68 @@
-# @jterrazz/typescript: the manual
+# Documentation map
 
-The toolchain that builds, checks, lints and formats a project from one devDependency. What it is and why it exists is the repository's README; this page lists every page of the manual, by what the reader came to do.
+Every page of the manual, by what you came to do. New here? The [README](../README.md) says what the toolchain is and shows it at work.
 
 ## Start
 
-| Page                                        | Answers                                                                                                                                                    |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Getting started](start/getting-started.md) | From an empty folder to a green `typescript check`: the declaration, the derived files, the scripts, the `Makefile`, the first run, the editor, a monorepo |
+- [Getting started](start/getting-started.md): from an empty folder to a green `typescript check`, in five steps.
 
-## Guides
+## Do something
 
-| Page                                                                 | Answers                                                                                                                                              |
-| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Adopt a stricter release](guides/adopt-a-stricter-release.md)       | Taking a bump that lands red to green: `doctor`, `baseline`, the provider pinned to its runner                                                       |
-| [Install an unreleased build](guides/install-an-unreleased-build.md) | Proving a release on a project before it is published: the one tarball recipe for npm, pnpm and bun, the lockfile, the order of a wave, the way back |
-| [Develop](guides/develop.md)                                         | Changing the toolchain itself: the loop, where each kind of change lands, what a change owes                                                         |
-| [Test](guides/test.md)                                               | Proving a change: the three test projects, the documents that drive the command, the packed tarball, the self rules                                  |
-| [Release](guides/release.md)                                         | How this package is published, and which number a change moves                                                                                       |
-| [Triage a survivor](guides/triage-a-survivor.md)                     | A mutant that fails `typescript mutation`: what the verdict file names of it, real or equivalent, who may declare                                    |
+With your own project:
 
-A smaller task is one section of a reference page:
+- [Bring it to an existing project](guides/adopt-on-existing-code.md): turn the checks on without fixing years of code first.
+- [Set up a monorepo](guides/set-up-a-monorepo.md): several packages, one command at the root.
+- [Check a repository with no code](guides/check-a-repository-with-no-code.md): articles, YAML, another language.
+- [Set up your editor](guides/set-up-your-editor.md): the same findings as you type.
+- [Adopt a stricter release](guides/adopt-a-stricter-release.md): a version bump failed your checks.
+- [Triage a survivor](guides/triage-a-survivor.md): `typescript mutation` says a test missed something.
 
-| To                                             | Read                                                                                                |
-| ---------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| leave a path out of the gates                  | [Quality checks § Leaving a path out](reference/quality-checks.md#leaving-a-path-out)               |
-| silence one line, with its reason              | [Quality checks § Suppressions](reference/quality-checks.md#the-suppressions-directives-pass)       |
-| turn a lint rule off for the project           | [Configuration § The lint rules](reference/configuration.md#the-lint-rules)                         |
-| keep a root folder off the root spine          | [Quality checks § A root beside the spine](reference/quality-checks.md#a-root-beside-the-spine)     |
-| understand a finding                           | its `read:`, a heading of this manual                                                               |
-| run it in CI, or read its result from a script | [Quality checks § Flags and exit codes](reference/quality-checks.md#flags-and-exit-codes)           |
-| hold imports to a layer map                    | [Quality checks § Architecture](reference/quality-checks.md#the-architecture-layer-map-pass)        |
-| add a compiler option                          | [Configuration § The `typescript` section](reference/configuration.md#the-typescript-section)       |
-| quiet knip on a dependency or a path           | [Lint presets § Unused code](reference/lint-presets.md#unused-code-knip)                            |
-| set a preset's law aside                       | [Configuration § Setting a law aside](reference/configuration.md#setting-a-law-aside)               |
-| look up why a rule is on or off                | [Lint presets § The catalogue](reference/lint-presets.md#the-catalogue)                             |
-| see what a major release asks of a project     | [Release § Which number moves](guides/release.md#which-number-moves)                                |
-| set the editor up                              | [Getting started § Your editor](start/getting-started.md#your-editor)                               |
-| check a repository with no code                | [Quality checks § A repository with no code](reference/quality-checks.md#a-repository-with-no-code) |
-| lay out a monorepo                             | [Getting started § In a monorepo](start/getting-started.md#in-a-monorepo)                           |
+With this package:
 
-## Concepts
+- [Develop](guides/develop.md): change the toolchain, from the first build to the last check.
+- [Test](guides/test.md): which suite proves your change, and which rules stay home.
+- [Write a spec](guides/write-a-spec.md): prove the command on a small project, in one document.
+- [Install an unreleased build](guides/install-an-unreleased-build.md): try a release on your projects before it is published.
+- [Release](guides/release.md): publish it, and pick the number.
 
-| Page                                                     | Answers                                                                                                                        |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| [The ideas](concepts/ideas.md)                           | The declaration, the one settings file, the two commands, the ratchet, and why each is so                                      |
-| [Architecture](concepts/architecture.md)                 | The two sides, `lint/` that judges and `src/` that runs, the command, the published subpaths                                   |
-| [The composition root](concepts/the-composition-root.md) | Where a hexagonal application is built: `compose()`, its typed overrides, its ordered stop, and the two callers the map allows |
+## Understand
 
-## Reference
+- [The ideas](concepts/ideas.md): the four ideas that carry the toolchain, told through one project.
+- [Architecture](concepts/architecture.md): follow one check through the package.
+- [The composition root](concepts/the-composition-root.md): build a hexagonal application in one place.
 
-Open these by topic, usually from the `read:` of a finding.
+## Look up
 
-| Page                                          | Answers                                                                                                          |
-| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| [Commands](reference/commands.md)             | Every command of the binary, and the page that owns each                                                         |
-| [Configuration](reference/configuration.md)   | `studio.config.ts`, the presets a project lists and their merge order, the tsconfig presets, the lint config     |
-| [Quality checks](reference/quality-checks.md) | Every pass of `check` and `fix`, what makes each fail, the ratchet that holds a project's debt, the drift report |
-| [Lint presets](reference/lint-presets.md)     | The rulebook: its laws, the six profiles, the decisions worth explaining, knip, the full catalogue               |
-| [Building](reference/building.md)             | `build`, `start`, `dev` and `tsc`: what the build derives from the manifest, and what it produces                |
-| [Rules kit](reference/rules-kit.md)           | The kit a sibling package writes its rules with: the row, the lesson, the check, the page, the debt              |
-| [Glossary](reference/glossary.md)             | The words of this manual, one meaning each                                                                       |
+- [Commands](reference/commands.md): every command, its flags, and the page that explains it.
+- [Configuration](reference/configuration.md): everything `studio.config.ts` can say.
+- [Quality checks](reference/quality-checks.md): every pass of `check` and `fix`, and what makes it fail.
+- [Lint presets](reference/lint-presets.md): every lint rule, and why it is on or off.
+- [Building](reference/building.md): what `build` compiles from your `package.json`.
+- [Glossary](reference/glossary.md): the words of this manual, one meaning each.
+- [Rules kit](reference/rules-kit.md): write rules for your own package with the same kit.
+- [Source layout](reference/source-layout.md): what each folder of this package holds.
+- [Test suites](reference/test-suites.md): what each suite of this package proves, and how.
 
-The package ships this manual but not [Test](guides/test.md), which describes the self rules no consumer receives. So the other pages link it on GitHub, where a copy under `node_modules/` can still reach it.
+## Find one answer
+
+A finding ends with `read:`, the address of the section that explains it. For the rest:
+
+| You want to                            | Read                                                                             |
+| -------------------------------------- | -------------------------------------------------------------------------------- |
+| Leave a path out of the checks         | [Leaving a path out](reference/quality-checks.md#leaving-a-path-out)             |
+| Silence one line, with its reason      | [Suppressions](reference/quality-checks.md#the-suppressions-directives-pass)     |
+| Turn a lint rule off for the project   | [The lint rules](reference/configuration.md#the-lint-rules)                      |
+| Know why a rule is on or off           | [The catalogue](reference/lint-presets.md#the-catalogue)                         |
+| Keep a folder of your own at the root  | [A root beside the spine](reference/quality-checks.md#a-root-beside-the-spine)   |
+| Hold imports to a layer map            | [Architecture pass](reference/quality-checks.md#the-architecture-layer-map-pass) |
+| Add a compiler option                  | [The `typescript` section](reference/configuration.md#the-typescript-section)    |
+| Quiet knip on a dependency or a path   | [Unused code](reference/lint-presets.md#unused-code-knip)                        |
+| Set a preset's law aside               | [Setting a law aside](reference/configuration.md#setting-a-law-aside)            |
+| Run it in CI, or read it from a script | [Flags and exit codes](reference/quality-checks.md#flags-and-exit-codes)         |
+| See what a major release asks of you   | [Which number moves](guides/release.md#which-number-moves)                       |
 
 ## Decisions
 
-The records of decisions this package alone took are in [`decisions/`](decisions/), numbered in the order they were taken. A decision spanning several repositories is recorded by the corpus that spans them.
+[Decision records](decisions/) say why the package is built this way, numbered in the order they were taken.
+
+One page stays out of the npm package: [Test](guides/test.md), because it names rules no project receives. The other pages link to it on GitHub.
