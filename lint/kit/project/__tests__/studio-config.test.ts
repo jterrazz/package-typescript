@@ -140,8 +140,8 @@ describe('studio-config', () => {
     });
 
     test('synchronousLoadProblem — a repository with no package.json reaches the presets installed beside the toolchain, and a project its own install alone', async () => {
-        // Given - the same settings file importing an installed package, in a folder that installs nothing and in one with a manifest, and one importing a package nobody installed
-        const settings = "import '@jterrazz/typescript/config';\nexport default {};\n";
+        // Given - the same settings file importing a package the toolchain installs, in a folder that installs nothing and in one with a manifest, and one importing a package nobody installed
+        const settings = "import 'publint';\nexport default {};\n";
         const units = [
             unitWith({ 'studio.config.ts': settings }),
             unitWith({ 'package.json': MANIFEST, 'studio.config.ts': settings }),
@@ -156,7 +156,7 @@ describe('studio-config', () => {
         // Then - the first loads, and each other is told of the package its own file asked for
         expect(problems.map((problem) => problem?.split(' imported from ')[0])).toStrictEqual([
             undefined,
-            "Cannot find package '@jterrazz/typescript'",
+            "Cannot find package 'publint'",
             "Cannot find package '@jterrazz/absent'",
         ]);
     });
