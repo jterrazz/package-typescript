@@ -43,6 +43,7 @@ export { anchor, cell, markdownTable } from './kit/catalogue/table.js';
 export { anchorsOf, projected, spliceBetween, writeProjections } from './kit/catalogue/chapter.js';
 export type { Markers, Projection } from './kit/catalogue/chapter.js';
 export { filesKeptByteForByte } from './kit/checker/kept-files.js';
+export { recordHeld } from './kit/checker/record-held.js';
 export { countsOf } from './kit/baseline/counts.js';
 export { OXLINT_SUPPRESSIONS } from './kit/baseline/oxlint-suppressions.js';
 export {
