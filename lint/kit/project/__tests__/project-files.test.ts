@@ -8,6 +8,7 @@ import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import {
     EmptySweepError,
     filesUnder,
+    ignoredPaths,
     orRefused,
     projectFiles,
     PRUNED,
@@ -272,6 +273,21 @@ describe('projectFiles', () => {
         expect([trackedFiles(tracked), trackedFiles(plain)]).toStrictEqual([
             ['a.ts', 'src/b.ts'],
             [],
+        ]);
+    });
+
+    test('ignoredPaths — are the ones git ignores, one beyond a symbolic link leaving every other answered, and none outside a repository', () => {
+        // Given - a repository ignoring dist/, a link to a folder, and paths of each beside one beyond the link
+        const paths = ['src/a.ts', 'dist/a.js', 'linked/a.ts', 'dist', 'notes.md'];
+        const tracked = repositoryTracking(['src/a.ts']);
+        writeFileSync(join(tracked, '.gitignore'), 'dist/\n');
+        symlinkSync('src', join(tracked, 'linked'));
+        const plain = folderHolding(['.gitignore']);
+
+        // Then - the two under dist/ are ignored, in the repository alone
+        expect([ignoredPaths(tracked, paths), ignoredPaths(plain, paths)]).toStrictEqual([
+            new Set(['dist/a.js', 'dist']),
+            new Set(),
         ]);
     });
 });
