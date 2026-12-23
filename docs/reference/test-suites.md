@@ -6,11 +6,11 @@ What each suite of this package proves, where it lives and what it runs. To writ
 
 `@jterrazz/test` reads the projects off the tree and derives `vitest.config.ts`. `studio.config.ts` states only what differs for `cli`.
 
-| Project | Runs                                                                                | Speed                                                                  |
-| ------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `unit`  | The module tests of `src/` and `lint/`, and `specs/surface/`                        | Milliseconds, or seconds where a script is run as `check` runs it      |
-| `lint`  | `specs/lint/`: a rule over a tree                                                   | A second or two: one pass or one oxlint run per case                   |
-| `cli`   | `specs/cli/`, `specs/kinds/` and `specs/shapes/`: the built command                 | Seconds, in real processes                                             |
+| Project | Runs                                                                | Speed                                                             |
+| ------- | ------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `unit`  | The module tests of `src/` and `lint/`, and `specs/surface/`        | Milliseconds, or seconds where a script is run as `check` runs it |
+| `lint`  | `specs/lint/`: a rule over a tree                                   | A second or two: one pass or one oxlint run per case              |
+| `cli`   | `specs/cli/`, `specs/kinds/` and `specs/shapes/`: the built command | Seconds, in real processes                                        |
 
 The suffix says which project a file belongs to. A `*.test.ts` is a module test, in the `__tests__/` beside its module, or a file of the repository suite. A `*.spec.ts` or a `<case>.spec.yaml` proves the assembled product, under `specs/`.
 
@@ -28,12 +28,12 @@ For the same reason, the long files stay whole. The processor sets the total tim
 
 The lint specs have five runners:
 
-| Runner                              | What it runs                                                                  |
-| ----------------------------------- | ----------------------------------------------------------------------------- |
-| `comments-lint`                     | The oxlint plugin as it ships                                                 |
-| `names-lint`, `architecture-lint`   | The two passes, as the checker runs them                                      |
-| `preset-lint`                       | The base preset's laws alone, through `presetChecks`                          |
-| `declared-preset-lint`              | The same, beside a preset and a repository's own additions                    |
+| Runner                            | What it runs                                               |
+| --------------------------------- | ---------------------------------------------------------- |
+| `comments-lint`                   | The oxlint plugin as it ships                              |
+| `names-lint`, `architecture-lint` | The two passes, as the checker runs them                   |
+| `preset-lint`                     | The base preset's laws alone, through `presetChecks`       |
+| `declared-preset-lint`            | The same, beside a preset and a repository's own additions |
 
 Whether a test should exist at all is `@jterrazz/test`'s to say, in its [conventions](https://github.com/jterrazz/package-test/blob/main/docs/concepts/conventions.md).
 
@@ -41,13 +41,13 @@ Whether a test should exist at all is `@jterrazz/test`'s to say, in its [convent
 
 Pure functions are proved here: the config merge (`lint/kit/compiler/__tests__/compile.test.ts`), the rulebook's builders (`lint/kit/compiler/__tests__/decision.test.ts`), and what a tree is judged on (`lint/consumer/checks/__tests__/names.universal.test.ts`). They start no process, with these exceptions:
 
-| Process                  | Why                                                                                                 | Where                                                                                                                       |
-| ------------------------ | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `make`, over stubs       | Proves the `fix` recipe                                                                             | `specs/surface/package/`                                                                                                    |
-| `npm pack` and `tar`     | Reads the tarball as you receive it, and runs its binary once over an empty folder                  | `specs/surface/package/`                                                                                                    |
-| `npm pack --dry-run`     | Proves that the rules that stay home are left out                                                   | `lint/self/corpus/__tests__/audience.test.ts`                                                                               |
-| The native compiler      | Type-checks a mutant, and reads a tree's first error                                                | `src/drivers/tsc/__tests__/mutant-checker.test.ts`, `src/drivers/tsc/__tests__/compile-error.test.ts`                       |
-| `git`                    | Reads the tree across index moves and live edits, and drops a build folder the index tracks         | `lint/kit/project/__tests__/git-tree.test.ts`, `lint/kit/project/__tests__/project-files.test.ts`                           |
+| Process              | Why                                                                                         | Where                                                                                                 |
+| -------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `make`, over stubs   | Proves the `fix` recipe                                                                     | `specs/surface/package/`                                                                              |
+| `npm pack` and `tar` | Reads the tarball as you receive it, and runs its binary once over an empty folder          | `specs/surface/package/`                                                                              |
+| `npm pack --dry-run` | Proves that the rules that stay home are left out                                           | `lint/self/corpus/__tests__/audience.test.ts`                                                         |
+| The native compiler  | Type-checks a mutant, and reads a tree's first error                                        | `src/drivers/tsc/__tests__/mutant-checker.test.ts`, `src/drivers/tsc/__tests__/compile-error.test.ts` |
+| `git`                | Reads the tree across index moves and live edits, and drops a build folder the index tracks | `lint/kit/project/__tests__/git-tree.test.ts`, `lint/kit/project/__tests__/project-files.test.ts`     |
 
 ## The repository suite
 
@@ -63,15 +63,15 @@ They share `specs/__setup__/rulebook.ts` and `specs/__fixtures__/astro-package/`
 
 `check` loads a preset from the project's `node_modules`, and a copied fixture has none. So these suites drive the tools directly. The first five live in `specs/surface/`. The last two, `behaviour` and `install-matrix`, take the project's view, in `specs/cli/preset/`.
 
-| Suite                 | What it claims                                                                                                                             |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `resolved-config`     | Each profile resolves to the rules its golden records, marker by marker                                                                    |
+| Suite                 | What it claims                                                                                                                                                   |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `resolved-config`     | Each profile resolves to the rules its golden records, marker by marker                                                                                          |
 | `rule-surface`        | Every non-nursery rule of every loaded plugin is decided, every type-aware one too, with no `categories`; an `unsafe` mark sits on a fixer plain `--fix` applies |
-| `fixpoint`            | The fixes of oxlint and oxfmt settle: no rule fights the formatter                                                                         |
-| `exclusive-pairs`     | Every `off` of kind `exclusive` names a rule that really is on, and conflicts                                                              |
-| `module-augmentation` | A `declare module` block keeps the interface that merges, and its `export {}`                                                              |
-| `behaviour`           | A fixture written to break rules reports exactly the findings it should                                                                    |
-| `install-matrix`      | One project per platform installs under strict pnpm and checks green                                                                       |
+| `fixpoint`            | The fixes of oxlint and oxfmt settle: no rule fights the formatter                                                                                               |
+| `exclusive-pairs`     | Every `off` of kind `exclusive` names a rule that really is on, and conflicts                                                                                    |
+| `module-augmentation` | A `declare module` block keeps the interface that merges, and its `export {}`                                                                                    |
+| `behaviour`           | A fixture written to break rules reports exactly the findings it should                                                                                          |
+| `install-matrix`      | One project per platform installs under strict pnpm and checks green                                                                                             |
 
 The other suites of `specs/cli/preset/`, and `specs/surface/tsconfig/`, prove how a preset composes, resolves and loads, not what it decides. `behaviour` runs oxlint itself, an exception to `cli-runs-the-product-binary` that `oxlint.specification.ts` states.
 
@@ -96,12 +96,12 @@ What you get is the tarball, not `dist/`. The `cli` project packs the checkout o
 
 `packed-cli.specification.ts` lays `node_modules/` as `npm install` leaves it: the package from the tarball, then every package its `dependencies`, `optionalDependencies` and required `peerDependencies` reach, and those the project declares, each binary linked into `.bin/`. A devDependency of this checkout is not there, so an import the package forgot to declare fails. Four folders of `specs/cli/` use it:
 
-| Folder       | What it proves                                                                                                                       |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `node`       | Every target of the exports map loads under its condition, with the names it publishes                                               |
-| `tsc`        | A module compiles against the published types, and every call it must refuse is refused, under an `@ts-expect-error`                |
-| `typescript` | `check` and `fix` run from the linked binary                                                                                         |
-| `oxfmt`      | The installed preset formats a project                                                                                               |
+| Folder       | What it proves                                                                                                       |
+| ------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `node`       | Every target of the exports map loads under its condition, with the names it publishes                               |
+| `tsc`        | A module compiles against the published types, and every call it must refuse is refused, under an `@ts-expect-error` |
+| `typescript` | `check` and `fix` run from the linked binary                                                                         |
+| `oxfmt`      | The installed preset formats a project                                                                               |
 
 ## One project per kind
 

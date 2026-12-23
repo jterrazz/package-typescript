@@ -1,135 +1,80 @@
 # Test
 
-A toolchain is proved by running it, against a real project on disk. Almost every test runs the built command in one of two ways. Most `cli` documents run `dist/command.js` through the pass selector, `specs/cli/__setup__/check-selection.cli.ts`, so that a spec runs only the passes it asserts on ([The self rules](#the-self-rules)). The `node`, `tsc`, `typescript` and `oxfmt` specs run the packed tarball, installed into a consumer's project as `npm install` would lay it ([The artefact a consumer installs](#the-artefact-a-consumer-installs)).
+Prove your change to the toolchain: which suite to extend, what to run, and which rules only this repository follows.
 
 ```bash
-npm run build   # tsdown into dist/, which every suite below reads
-npm test        # vitest: the unit tests and the specs
-npm run lint    # this package's own CLI, run on this package
+npm run build   # into dist/, which every suite reads
+npm test        # the module tests and the specs
+npm run lint    # this package's own check, on this package
 ```
 
-## Three projects, three speeds
+A toolchain is proved by running it, so most tests run the built command on a real project on disk.
 
-`studio.config.ts` declares three projects under `test.projects`, `unit`, `lint` and `cli`, each built by `@jterrazz/test`'s helper of its specification, and `vitest.config.ts` is the file `@jterrazz/test` derives from them:
+## Pick the suite your change belongs to
 
-| Project | Runs                                                                                    | Speed                                                                                      |
-| ------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `unit`  | `src/`, `lint/` and `specs/surface/`                                                    | milliseconds for pure functions; seconds where a module's script is run as `check` runs it |
-| `lint`  | everything under `specs/lint/`: a rule over a tree                                      | a second or two, one pass or one oxlint run per case                                       |
-| `cli`   | everything under `specs/cli/` (the product command), `specs/kinds/` and `specs/shapes/` | seconds, real processes                                                                    |
+| You changed                               | Add                                                                  | Speed           |
+| ----------------------------------------- | -------------------------------------------------------------------- | --------------- |
+| A function that computes                  | A `*.test.ts` in the `__tests__/` beside it                          | Milliseconds    |
+| A lint rule's visitor                     | A module test on `ruleTester()`                                      | Milliseconds    |
+| What a rule says about a tree             | A spec under `specs/lint/`                                           | A second or two |
+| What the command prints, or its exit code | A document under `specs/cli/`, as in [Write a spec](write-a-spec.md) | Seconds         |
+| A profile's decision                      | A line of the rulebook, then a new golden                            | Seconds         |
+| What the package publishes                | A spec that runs the packed tarball                                  | Seconds         |
 
-A `cli` test has a budget of its own: the `cli` project's `timeout`, 120 s, in `studio.config.ts`, where the preset gives every other test 30 s. What that project runs is the whole toolchain (the compiler, the type-aware linter, knip and every tree gate) once or twice per test, beside every other file of the project running at the same time. Its duration is therefore a fact about the machine's load more than about the run, and a budget cut to an idle machine fails a correct test on a busy one; 120 s holds two runs on a loaded machine, and a run that hangs still fails.
+[Test suites](../reference/test-suites.md) says what each one already proves.
 
-The same fact bounds what speeds the project up. Its wall time is held by the machine's CPU, not by how its files are cut, so the long serial files stay whole: running only the passes a spec asserts on ([the pass selector](#the-self-rules)) bought CPU time, and splitting would buy nothing more. No install is cached between runs and no `node_modules` template is shared: a sandbox copies the tarball the run packed, which the lockfile does not key, so a cache keyed on it would serve a stale toolchain.
-
-The suffix says which project a file belongs to. A `*.test.ts` is a module test and sits in the `__tests__/` of its module's folder, which here is under `src/` and `lint/`, or is a meta-test of this package's own and sits under `lint/self/corpus/__tests__/`; a `*.spec.ts` is the assembled product and sits under `specs/<specification>/`. `unit()` collects the first, `cli()` the second plus every `<case>.spec.yaml`, and the `cli` project states nothing of its own. `unit()` is the one that states its globs, because one tree it collects lives under `specs/` and the default set excludes that folder whole.
-
-A rule is proven where its behaviour lives, on `@jterrazz/test`'s kit to test rules ([Rules kit](../reference/rules-kit.md#testing-a-rule)). Its visitor alone is a module test on `ruleTester()`, which refuses an invalid case that states no line and column: `lint/consumer/rules/comments/__tests__/comment-no-longer-than-its-function.test.ts`. What a rule or a pass says about a TREE is a lint spec, `specs/lint/<subject>/<aspect>.spec.ts`, on `specification.lint()`: the plugin as it ships (`comments-lint.specification.ts`), the Names and Architecture passes run as the checker runs them (`names-lint`, `architecture-lint`), and the base preset's laws alone, or beside a preset and a repository's own additions, through `presetChecks` (`preset-lint`, `declared-preset-lint`). Each compares the whole report: every finding at its `file:line:column`, with its lesson. What stays under `specs/cli/check/` is the command's own behaviour: which passes run, the sections they print, the ratchet, the drift report and the exit, and the command's own reading of `studio.config.ts`, a preset declared there reaching the Architecture and Names passes (`presets-declared.spec.yaml`).
-
-Whether a test exists at all (a module test kept, or a spec in its stead) is the constitution's: `@jterrazz/test`'s `docs/23-conventions.md`, "Which test earns its place".
-
-The `unit` project is where a pure function is proved: the config merge (`lint/kit/compiler/__tests__/compile.test.ts`), the rulebook's builders (`lint/kit/compiler/__tests__/decision.test.ts`), and what a tree is judged on (`lint/consumer/checks/__tests__/names.universal.test.ts`). Nothing there spawns anything but `make`, over stubs, where the `fix` recipe is proved; `npm pack` and `tar`, where the tarball is read as a consumer receives it and its bin is run once over an empty folder (`specs/surface/package/tarball.test.ts`), `npm pack --dry-run`, where a self rule's home is held out of it (`lint/self/corpus/__tests__/audience.test.ts`); the native compiler's API process, where a mutant is type-checked and a tree's first error read (`src/drivers/tsc/__tests__/mutant-checker.test.ts`, `src/drivers/tsc/__tests__/compile-error.test.ts`); and `git`, where the tree every gate sweeps is read across index moves and live edits, and a build folder the index tracks is dropped from it (`lint/kit/project/__tests__/git-tree.test.ts`, `lint/kit/project/__tests__/project-files.test.ts`).
-
-### `specs/surface/`: the repository suite
-
-The files under `specs/surface/package/` read this package's own published tree rather than one module. `tarball.test.ts` and `builder-calls.test.ts` hold the split between the rules that ship and the rules that stay home ([below](#who-a-rule-is-for)): the first over the packed tree it shares with `shipped-links.test.ts`, `__setup__/packed-tree.ts`, the second over the sources that tree is built from. `makefile.test.ts` runs the `fix` recipe [Quality checks](../reference/quality-checks.md#the-six-gestures) hands consumers, and this repository's own, over stubbed fixers. `documented-examples.test.ts` compiles every TypeScript example of the README, the manual and the skill, each in a folder of its own under the file name its first line gives, with the compiler of the install `make test` lays from this build's tarball. None has a module to sit beside, since each reads the whole package, and none reaches a runner, since nothing is served.
-
-The rulebook suites read the whole rulebook the same way, through oxlint and oxfmt run directly, and sit in this suite too: `specs/surface/rulebook/` holds the two that read every profile's decisions at once, and a suite standing on ground of its own owns a domain beside it (`resolved-config/` its goldens, `fixpoint/` and `module-augmentation/` their fixtures, `tsconfig/` its consumers). What they share with the `cli` suites that drive the same tools (the profiles, the sandbox a profile is linted in, the astro stand-in) is `specs/__setup__/rulebook.ts` and `specs/__fixtures__/astro-package/`.
-
-That shape is the THIRD DOOR the conventions name: a first-level folder under `specs/` that is no specification, covering a tree instead of a product served through an entry. `specification-test-uses-its-runner` and `specification-folder-has-its-runner` do not reach it, its files carry the unit's `.test.ts`, and `unit()` collects them by glob. `specs-at-declared-depth` still judges the shape, at the depth this project declares (the default), so the asset-less files group in a domain folder, `package/`, exactly as they would under a specification. The constitution owns the rule: `@jterrazz/test`'s `docs/23-conventions.md`, "The third door: a repository suite".
-
-## A scenario is a document
-
-`specs/cli/` drives the product command through `specification.cli()`, handed the selector below, which runs the built command, never a tool underneath it. Most scenarios are `<case>.spec.yaml` files rather than code:
-
-```yaml
-description: what the scenario claims # the vitest title
-fixture: ./__fixtures__/gitignore/old-layout/ # the ground it stands on, by its path
-runs:
-    - command: check # the session, one entry per invocation
-      exit: 1
-      stdout: |
-          ...
-```
-
-`literate({ runner })` from `@jterrazz/test/vitest` binds every document of this repo to `cli.specification.ts`, the product runner. The format itself is `@jterrazz/test`'s, and the regeneration gesture is below.
-
-Each `check` document states the **whole** combined output of the run, not the fragment it is about. Where a fixture makes a tool refuse for a reason the scenario is not about (a knip case with no tsconfig, so tsc prints its own manual), the document spans that block with `{{any}}` and a comment naming whose noise it is.
-
-Oxlint's own report is the one block whose form the host picks: the linter answers in GitHub workflow commands under `GITHUB_ACTIONS`, one compact line per diagnostic under an AI agent, miette's framed rendering elsewhere, and `check` prints the report in the form the linter picks. So the two runners whose runs print it, `cli.specification.ts` and `oxlint.specification.ts`, state the form themselves: every run sees `ONE_FORM` from `specs/cli/__setup__/oxlint-forms.ts`, the compact line with every other variable oxlint reads for its form unset, `CI` and `GITHUB_ACTIONS` among them, unless its chain states another. A spec therefore reads the same on a laptop, under an agent and on a runner, and states a diagnostic in that one form; the rulebook suites read `--format=json` through `diagnosticsOf` instead. What the block holds in every form is proved once, by `specs/cli/check/oxlint-report.spec.ts`, against oxlint itself: in each form, over a file breaking a rule of every frame shape, the pass prints what oxlint prints alone. The toolchain's own report has a second form, a GitHub job's, under `GITHUB_ACTIONS=true` ([Quality checks § On a GitHub runner](../reference/quality-checks.md#on-a-github-runner)): `ONE_FORM` leaves it unset, every other runner or spawn that reads a terminal's report states it unset (`TERMINAL_REPORT`, `terminalEnvironment()`), and `specs/cli/check/github-report.spec.ts` sets it to read the job's.
-
-## The rulebook has seven suites
-
-The presets are the one part of this package a document cannot reach: `check` loads a preset from the consumer's `node_modules`, and a copied fixture has none. So the rulebook suites drive the tools directly, and seven of them divide the claim about what the rulebook decides between them: five read the rulebook itself and live in the repository suite, `specs/surface/` (above), and two take the consumer's view through the `cli` runner in `specs/cli/preset/`, the `cli-runs-the-product-binary` exception `oxlint.specification.ts` states. That folder's other suites (`composition`, `covered-by-testing`, `resolution`, `strict-install`) and `specs/surface/tsconfig/` prove how a preset composes, resolves and loads, not what it decides.
-
-| Suite                 | Claims                                                                                                                                                          |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `resolved-config`     | each profile resolves to the rule set its golden records, marker by marker                                                                                      |
-| `rule-surface`        | every non-nursery rule of every loaded plugin is decided, every type-aware one too, and no `categories`; an `unsafe` mark sits on a fixer plain `--fix` applies |
-| `fixpoint`            | oxlint's fixes and oxfmt's reach a fixed point: no rule fights the formatter                                                                                    |
-| `behaviour`           | a fixture written to break rules reports exactly the diagnostics it should                                                                                      |
-| `exclusive-pairs`     | every `off` of kind `exclusive` names a rule that really is on, and conflicts                                                                                   |
-| `install-matrix`      | one consumer per profile installs under pnpm-strict and checks green                                                                                            |
-| `module-augmentation` | a `declare module` block keeps the interface that merges, and its `export {}`                                                                                   |
-
-The `install-matrix` suite is the outside view, and it is the one that fails when the corpus is wrong: seven tiny projects, each the smallest honest consumer of one platform. Each holds a manifest, a `studio.config.ts` declaring that platform, the derived files [Getting started](../start/getting-started.md#2-the-editor-files-are-derived) writes, one source file and one test file; each platform whose preset compiles JSX (react, next, astro, expo) adds one component, typed by React's declarations, so its runtime is compiled as a consumer writes it. The ground is `specs/cli/preset/__fixtures__/install-matrix/<platform>/`, and the platform IS the directory name, so a new platform earns a consumer by existing.
-
-The `astro` consumer declares `astro`, because the preset it extends stands on Astro's own. What the runner links there is a stand-in, `specs/__fixtures__/astro-package/` (Astro's strict tsconfig and a CLI whose `check` has no template to refuse), at the consumer's root, and again beside the package in the sandbox's store, which sits outside the consumer where pnpm's would sit inside it.
-
-### Regenerating a golden
-
-Every golden of this repository takes the same gesture:
+## Regenerating a golden
 
 ```bash
 TEST_UPDATE=1 npm test
 ```
 
-It rewrites the `__expected__/` trees, the resolved-config rosters, the catalogue section of [Lint presets](../reference/lint-presets.md), and the `stdout` of every spec document. Two things about it are worth knowing before reaching for it. A `{{any}}` token SURVIVES, but the real output is appended after it, so a document spanning a block it is not about is hand-edited, never regenerated. And the catalogue table comes out unaligned; `typescript fix` puts the columns back, and the freshness test compares cells, not padding.
+It rewrites every expected output, and the generated tables of the manual with them. Read the diff before you commit: it records what the code does, right or wrong. [Write a spec](write-a-spec.md#regenerate-a-golden) names the two traps.
 
-## The artefact a consumer installs
+## The rulebook has seven suites
 
-What a consumer gets is the tarball, not `dist/`: the `cli` project packs the checkout once per run (`specs/cli/__setup__/packed/per-run.ts`) and unpacks it at `PACKED_PACKAGE`. The packing is `specs/__setup__/packed/pack.ts`'s, which the surface suite's packed tree reads too. Every install sandbox (the split install, the pnpm-strict one, the profile matrix, the toolchain whose versions a drift or doctor claim forges) copies that tree, never the folders it is built from, so a file `files` leaves out fails them as it would fail a consumer.
+Five read the lint rules directly, two install them in a project. When you change a decision, expect `resolved-config` to ask for a new golden, and `fixpoint` to refuse a rule that fights the formatter. [The table](../reference/test-suites.md#the-seven-suites-of-the-rulebook) says what each claims.
 
-The consumer's own view is run by `packed-cli.specification.ts`. Its runner lays the consumer's `node_modules/` as `npm install` leaves it: the package copied from the tarball, and hoisted beside it every package its `dependencies`, `optionalDependencies` and required `peerDependencies` reach, and those the consumer's own manifest declares, taken from this checkout's install, each one's bin linked into `.bin/`. It then runs the consumer's command there, with that `.bin/` alone added to `PATH`. A devDependency of this checkout is not in that install, so an import the package does not declare fails there as it fails for a consumer, and a consumer fixture declares what it needs itself, such as `@types/node` for the node tsconfig preset. Each spec sits in the folder of the command it runs, from that install: `node/subpaths` loads every target of the exports map under its condition and reads the names each entry publishes; `tsc/declarations` compiles a consumer module against the published `.d.ts` (the config's augmentation, and every call it must refuse under an `@ts-expect-error`); `typescript/typescript` runs `check` and `fix` from the linked bin; and `oxfmt/oxfmt` formats a project through the installed preset.
+## One project per kind
 
-### One project per kind
-
-`specs/kinds/` proves every `kind` `studio.config.ts` declares on a project of its own, written as a person writes one: under `specs/kinds/<kind>/__fixtures__/<kind>/`, a manifest, the declaration, its sources and tests, its manual and Makefile, and none of the files `fix` derives. Its runner, `specs/kinds/__setup__/specimen.ts`, lays the install `packed-cli.specification.ts` lays, with both packages of the family in it (this run's tarball of `@jterrazz/typescript`, and the `@jterrazz/test` this checkout installs, which is package-test's tarball). It makes the folder a repository, then runs the sequence `<kind>.spec.ts` names: `typescript fix` from the bare declaration, the build where the toolchain builds the artefact, `typescript check`, and the project's own test command. Each other platform of the kind, `__fixtures__/<kind>-<platform>/`, is a light specimen of `platforms.spec.ts`: it runs `typescript fix` and `typescript check`, the gestures whose outcome its platform decides (the profile, the tsconfig preset, the roots its framework imposes), with `typescript build` between them only where the check judges what a published package builds, and leaves the tests to the kind's own specimen. The specs share the run's one pack, in the `cli` project. Which kind runs on which platform there, and which gestures each proves, is [Configuration](../reference/configuration.md#kind-and-platform)'s generated matrix; `lint/self/corpus/__tests__/kind-matrix.test.ts` fails a kind declared without its specimen, and a specimen standing for no declared kind. A monorepo is no kind, so its specimen stands beside them at `specs/shapes/monorepo/`: a root that lists one library member in `workspaces` and keeps no `studio.config.ts`, run through the same runner and the same gestures from the root.
-
-The repository installs itself too (`file:.`, a copy laid from its tarball), and `@jterrazz/test`'s specifications load `@jterrazz/typescript/rules` from that copy: before `make lint` and `make test`, `install-self` lays it again from the tarball of the build they stand on, so neither a spec nor the lint specification judges an install older than the checkout.
-
-## When a chain of code is the right answer
-
-Under `specs/cli/` every spec is a `.spec.ts` whatever door it takes: the suffix says the assembled product, not which runner reaches it. A document is still the default, and a chain of code is the exception; each one says which exception it is:
-
-- **The binary is not the product.** oxfmt and oxlint run directly in the `behaviour` suite, and three install sandboxes run a script of their own under `specs/cli/__setup__/`, over the packed tarball: the split install, the pnpm-strict one that proves a consumer's configs load with one devDependency declared, and the profile matrix above. A fourth script, `run-fresh-clone.ts`, copies what git tracks into a folder with no build of the package and runs `npm run build` there, since a checkout that has built once can no longer show that its bootstrap needs no earlier build.
-- **The stream has no byte-exact form.** `dev/` waits on a marker instead.
-- **The ground cannot be a fixture.** A fixture is what git tracks, and some ground git never tracks: a `.git`, an index holding one file and not another, an empty folder, a file the fixture's own `.gitignore` keeps out, a stub under `node_modules/`, an oxlint config this repository could not load. The `cli` runner's `.prepare()` lays it in the working directory after the fixtures (`specs/cli/__setup__/repository.ts` makes that directory a repository), so the gate claims that need one (committed artefacts, the format and secrets sweeps, empty directories, the Makefile contract) are still chains with goldens. A package the spec's own project installs needs no step: `.link()` lays it. The build guard's claims link the `@jterrazz/test` this repository installs, since the guard judges only by the install the package resolves, and the drift claims link `@jterrazz/typescript`, so the config they stand on resolves the profile it names. A config oxlint would refuse as a NESTED one is the same case for a different reason. `typescript check` hands oxlint files and never reads a config under the ground ([Quality checks](../reference/quality-checks.md)), but `@jterrazz/test`'s checker, run alone as `make fix` runs it first, hands oxlint this repository whole, and oxlint loads every config in it: one that cannot load, one naming a root-only `options` key, or one registering a plugin name this repository's config already holds would fail that run, so a step writes it. A config that only ARMS rules over a deliberately broken tree is safe to commit, since the linter is handed no file of the ground it sits in, and a case needing a root-only option runs the default profile, which ships them.
-- **The cwd must sit below the ground.** The gitignore gate's ancestor walk needs a `.gitignore` ABOVE the directory it runs in, and so does the claim that a config above a project with none of its own is never read: the chain runs `exec('check', { cwd: 'project' })` in a folder of a fixture that holds the ancestor.
-
-Every spec under a specification folder reaches that specification's runner, which is what `specification-test-uses-its-runner` holds; the rulebook suites, which reach none, took the third door into `specs/surface/`.
-
-## Where a fixture lives
-
-What a spec stands on sits in the four ground folders `@jterrazz/test` reserves wherever a test stands on a file: `__fixtures__/`, `__expected__/`, `__seeds__/` and `__requests__/`. A fixture sits in the `__fixtures__/` of the lowest folder its readers share: `sample-app` and `incremental-app`, which several cli domains use, in `specs/cli/__fixtures__/`; one a single domain reaches for beside that domain, in `specs/cli/<domain>/__fixtures__/`; the specs root keeps a shared folder only for what several first-level folders share, as the astro stand-in the `cli` and surface suites both install. The code the specs share sits the same way in a `__setup__/` (`specs/cli/__setup__/`, `specs/surface/package/__setup__/`, and `specs/__setup__/` for the rulebook sandbox and the scratch directories every suite takes), the placement law `@jterrazz/test` holds. Either way a spec names it by its path from the spec file, spelled in full, and a string is never a path: a chain hands the disk over as `file()` or `directory()` (`.fixture(file('./__fixtures__/formatter/wrong-style.ts'))`, `.fixture(directory('../__fixtures__/sample-app/'))`), and a golden the same way, `toMatch(file('./__expected__/resolution.txt'))`. A document's `fixture:` takes the same paths, its trailing `/` saying which of the two it is: `fixture: ./__fixtures__/sample-lib/` spreads a directory. A stream compared as a value reads `result.stdout.text`.
-
-The presets this repository ships ignore those four folders wherever they sit, and its own run takes them from the presets like any consumer: no ignore of its own in the lint scripts, `studio.config.ts` or `tsconfig.json`.
-
-The domains today: `build`, `check` (the command's passes and verdicts, each stating the whole run), `clean`, `dev`, `doctor`, `fix`, `gate-lock`, `help`, `mutation`, `node`, `oxfmt`, `preset`, `start`, `tsc`, `typescript`. Four of them run the packed tarball in a consumer's project, through `packed-cli.specification.ts`: `node`, `oxfmt`, `tsc` and `typescript`.
+Each `kind` a project can declare has a small project under `specs/kinds/`, installed and checked as you would do it. [Test suites](../reference/test-suites.md#one-project-per-kind) explains how, and what a new kind owes.
 
 ## Who a rule is for
 
-Every rule this package holds declares its audience: `consumer`, meaningful in any project that uses the package, or `self`, this package's own suite discipline. Only consumer rules ship. A self rule lives in this repository's tests and its own configs, and this page is where it is described: the catalogue in [Lint presets](../reference/lint-presets.md) lists consumer rules alone, and `files` leaves this page out of the package, since describing a self rule names it.
+Every rule declares its audience: `consumer`, for any project that uses the package, or `self`, for this repository alone. Only consumer rules ship. A stranger's project should never fail on a discipline that only makes sense here.
+
+That is also why this page stays out of the npm package: it names the self rules. The catalogue in [Lint presets](../reference/lint-presets.md) lists the consumer ones.
 
 ### Where each rule declares it
 
-A rulebook fragment declares `audience` for every decision it holds, from the closed pair `AUDIENCES` in `lint/kit/compiler/decision.ts`, and each catalogue entry carries it. Every other rule is a row of the manifest (`lint/consumer/catalogue/manifest.json` for a consumer row, `lint/self/catalogue/manifest.json` for a self one) on one of three channels: `checker`, a pass of `typescript check`; `runtime`, a refusal a shipped module throws, rejects or exits non-zero with; and `meta`, a meta-test. The package holds no type-level rule. A `self` row names its `home`, the path that holds it, and the `names` it goes by.
+- **A lint decision** says `audience` in its fragment, from the closed pair `AUDIENCES` of `lint/kit/compiler/decision.ts`.
+- **Every other rule** is a row of a manifest: `lint/consumer/catalogue/manifest.json`, or `lint/self/catalogue/manifest.json`. It sits on one of three channels: `checker`, a pass of `typescript check`; `runtime`, a refusal a shipped module throws, rejects or exits non-zero with; `meta`, a test about the package itself. No rule is held by types alone. A self row also names its `home`, the path that holds it, and the `names` it goes by.
 
-Every fragment, every pass and every refusal that ships is `consumer` today. The runtime rows that throw are the sweep refusing a tree it cannot read, a four-part refusal; in the command, the Knip pass refusing a project file its config is merged from that does not parse, and fix mode refusing a wrapper it cannot write, both four-part; the TypeScript checker of `mutation` refusing a tree that does not compile, four-part; and the knip merge refusing a preset of its own that does not parse, fix mode failing to load its fixer list, and the checker started where no `tsconfig.json` is kept or opening no project, each an invariant. The rest exit: the checker program failing its verdict, a pass name it does not know or a read it cannot make, one row per exit that is not 0. The command itself exits through its launcher, which hands on the status the command returns, so its verdicts are no row.
+An error that a shipped module builds has one of two forms:
 
-An error a shipped module constructs is one of two forms, and `lint/self/corpus/refusals.ts` holds every module of `lint/` and `src/` that ships to it: what a project can cause is `new <Error>(refusal({ found, why, fix, read }))`, its read a heading of this manual that exists; what only the toolchain can cause is `invariant('<what broke>')`, whose message says the bug is the toolchain's. Both are built in `lint/kit/catalogue/lesson.ts`, the one module the audit leaves out. Any other construction of an error (`new` on an error class, a class extending one included, or a built-in called bare) fails it, as does a refusal whose `read` is not written in place and a chapter anchor naming a heading no chapter has. The audit parses each module with the TypeScript compiler API, the same judgement `@jterrazz/test` makes of its own source, and a failure prints each finding at its `path:line:column`, in four parts, under `error-is-a-refusal-or-an-invariant`.
+- **A project can cause it:** `new <Error>(refusal({ found, why, fix, read }))`, whose `read` is a heading of this manual that exists.
+- **Only the toolchain can cause it:** `invariant('<what broke>')`, whose message says the bug is the toolchain's.
 
-### The self rules
+Both come from `lint/kit/catalogue/lesson.ts`, the one module left out of the audit. `lint/self/corpus/refusals.ts` reads every other shipped module with the TypeScript compiler API. It refuses any other way to build an error, a built-in called bare or a class extending one included, a `read` that is not written in place, and an anchor no page has. A failure prints each finding at its `path:line:column`, under `error-is-a-refusal-or-an-invariant`.
+
+### The runtime rows
+
+Every fragment, pass and refusal that ships is `consumer` today.
+
+| It stops when                                                                       | Form                           |
+| ----------------------------------------------------------------------------------- | ------------------------------ |
+| The sweep cannot read a tree                                                        | Four parts                     |
+| The Knip pass meets a project file its config is merged from, and it does not parse | Four parts                     |
+| Fix mode cannot write a wrapper                                                     | Four parts                     |
+| `mutation` type-checks a tree that does not compile                                 | Four parts                     |
+| The knip merge meets a preset of its own that does not parse                        | Invariant                      |
+| Fix mode cannot load its list of fixers                                             | Invariant                      |
+| The mutant checker starts with no `tsconfig.json`, or opens no project              | Invariant                      |
+| The checker program fails its verdict, meets an unknown pass or cannot read         | One row per exit that is not 0 |
+
+The command exits through its launcher, which hands on the status it returns, so its verdicts are no row.
+
+## The self rules
 
 <!-- GENERATED:self -->
 
@@ -149,32 +94,39 @@ An error a shipped module constructs is one of two forms, and `lint/self/corpus/
 
 <!-- /GENERATED:self -->
 
-A decision's two invariants (a level is `error` or `off`, and an `off` carries one of the five reasons naming what carries it, as an unsafe fixer names what its rewrite changes) judge this package's fragments alone, since `fragment()` is not exported: `lint/kit/compiler/decision.ts` builds and enforces nothing. The walk imports every module of `lint/` and `src/` but the tests, and collects every fragment anywhere in what each exports, by default or by name, whether a profile carries it or not. It leaves out `lint/kit/testing/`, which runs a child when imported; the folders the self corpus hands it with the walk are `FRAGMENT_WALK`. The module walk reaches the built tree: it imports one module in a child of its own, with the `fragment` builder of the tree wrapped, before its module runs, to record what it builds, the process's exit refused, and a bare command line in an empty directory. What the module exports and what its import built are both judged.
+### Two invariants of a decision
 
-A fragment with no id is a self rule the audit names: no consumer reaches `fragment()`, since no builder of a fragment ships.
+A level is `error` or `off`, and an `off` carries one of five reasons, naming what carries it. An unsafe fixer says what its rewrite changes. `lint/kit/compiler/decision.ts` builds and enforces nothing, so a test does it for every fragment.
 
-The catalogue itself ships, since `fix` reads its unsafe fixers; the table and the fixer list [Lint presets](../reference/lint-presets.md) carries between its `GENERATED` markers are rendered from the consumer entries alone.
+It imports every module of `lint/` and `src/` but the tests, and collects the fragments each one exports or builds, whether a profile carries them or not. Each import runs in a process of its own, with the builder wrapped to record what it makes, exits refused, and a bare command line in an empty folder. `FRAGMENT_WALK` names the folders. `lint/kit/testing/` is left out, since it starts a process when imported. A fragment with no id is a finding too. No consumer can reach `fragment()`, which is why the rule stays home.
 
-The selector is `TYPESCRIPT_CHECK_PASSES`, a comma-separated list of pass keys, and the shipped command holds no copy of it: `main()` runs every pass unless its caller hands it a selection, and the bin that ships, `src/typescript.bin.ts`, hands none. The specs run the product command through `specs/cli/__setup__/check-selection.cli.ts`, exported as `SELECTING_BIN` by `specs/cli/__setup__/check-passes.ts`: the `cli` runner for every document, and each chain that spawns the check with `onlyPasses()`. It hands every run to the built command, and when the variable names passes, a selection answering for those alone. A pass the selector leaves out prints nothing and weighs nothing in the verdict, and a key that names no pass fails the run with the list of keys, the passes the command declares in its report order. A pass left out does not run at all: no pass reads another's output. The specs prove what a run reports and its verdict, not which passes it launches: leaving a pass unlaunched is what saves the time, and no spec goes red if it starts again. A document whose subject is one pass's behaviour names that pass, so its golden holds that pass's section alone and its exit is that pass's verdict; a document whose subject is the gate's whole output (which passes run, the ratchet across passes, the drift report, what `fix` leaves for `check`), and a chain that names no pass, run every pass.
+### Running only some passes
+
+`TYPESCRIPT_CHECK_PASSES` takes a comma-separated list of pass keys. The shipped command knows nothing of it: its `main()` runs every pass unless its caller hands it a selection, and `src/typescript.bin.ts` hands none.
+
+The specs run the command through `specs/cli/__setup__/check-selection.cli.ts`, exported as `SELECTING_BIN` by `specs/cli/__setup__/check-passes.ts`:
+
+- a pass left out does not run, prints nothing and weighs nothing in the verdict, which no other pass notices, since none reads another's output;
+- a key that names no pass fails the run and prints the list, in report order;
+- a spec about one pass names it, so its golden holds that section alone;
+- a spec about the whole output names none: which passes run, the ratchet across them, the drift report, what `fix` leaves for `check`.
+
+The specs prove what a run reports, not which passes it starts. Leaving a pass unstarted only saves time, and no spec fails if it starts again.
 
 ### What holds the split
 
-`lint/self/corpus/__tests__/audience.test.ts` reads this checkout's catalogues. Every manifest row declares an audience, as every fragment does beside the decision invariants, over the same walk, and every row sits on a channel under an id of its own. Every profile is compiled from consumer fragments alone. The consumer checker rows are exactly the passes the command declares, `CHECK_PASSES`. A shipped module of `lint/`, `src/` or `bin/` refuses as often as its runtime rows declare, counted off its text per way: a throw of an error it builds, `throw new X(` or `throw X(`; a `reject(`, whatever it rejects with; and an exit with anything but 0, as `exit(`. A rethrow of a caught error forwards a refusal and is not counted, nor is an error built on one line and thrown by name on another. Each row is still worded so there. Each self row's home exists, holds every name the row gives, and is a path npm would not publish.
-
-`specs/surface/package/tarball.test.ts` reads what npm would publish, judging content and never names. No `*.test.*` or `*.spec.*` ships. Every file the packed `exports` map names, under each condition Node loads, is there, loads, and reaches consumer fragments alone; a `*` matches as Node matches it, `/` included. Every rule the six packed profiles state, at their top or in an override, is a consumer decision the catalogue they are built from holds for that profile, at that level. Every pass the packed command declares is a consumer row. The module walk reaches every JavaScript module the tarball holds, and every command its `bin` installs, and every fragment it finds is consumer; every fragment the rulebook carries is seen built. The walk sees what an import builds, not what a builder builds when a consumer calls it later, so `specs/surface/package/builder-calls.test.ts` reads the text the bundle is compiled from: every call a shipped module makes to `fragment()` hands it an object literal whose `audience` is a string literal, with no spread; a namespace import or a re-export of `kit/compiler/decision.ts`, or the builder handed on as a value, fails it. With no `self` literal in the tarball, a fragment built through the builder is consumer whenever it is built. A fragment-shaped object built without the builder is the walk's alone. Every command the `bin` installs runs over an empty folder: bare, then under the specs' selection and every variable the packed modules read naming a pass; then handed each flag the packed command spells, followed by a pass. Each run reports the same passes to the same verdict as the bare one. What the proof does not reach is a choice read from somewhere else: a file the project holds. No file of the tarball holds a self row's id, one of its names, or its home's file name, and none declares an audience of `self`.
-
-`specs/surface/package/shipped-links.test.ts` reads the same packed tree against this checkout. A relative link a packed file carries to a page this checkout keeps must land in the tarball, so a shipped page names this page, and the skill, by their repository URL. The map, `docs/README.md`, keeps its relative row for this page, since a map holds one row per page.
+[Four proofs](../reference/test-suites.md#what-keeps-the-home-rules-home) keep a self rule out of the package: the catalogue, the tarball read by content, the builder calls and the links. A shipped page therefore names this one, and the skill, by their GitHub address.
 
 ## The self-lint is the strongest test
 
-`npm run lint` is `typescript check` run on this repository, so the package is the first consumer of every gate it ships:
+`npm run lint` is `typescript check` on this repository, so the package is its own first user:
 
-- `oxlint.config.ts` loads the `@jterrazz/test` ESM plugin and this package's own built profiles through the exports map, and `check` type-checks `specs/`, `src/` and `lint/`, so a broken exports map fails the lint, not a consumer;
-- the Architecture pass holds this repository to the base preset's laws, the direction of `lint/` [Architecture](../concepts/architecture.md#the-judging-layer) draws (`kit/` importing no declaration, each consumer folder the catalogue and the kit alone, the shipped `lint/` importing neither `self/` nor `src/`, and `src/` no `self/`), so an import against it fails that pass, at its line.
+- `oxlint.config.ts` loads the built profiles and the `@jterrazz/test` plugin through the exports map. A broken map fails here, not in your project.
+- The Architecture pass holds the repository to [the direction of `lint/`](../concepts/architecture.md#the-judging-layer), and fails a wrong import at its line.
 
 A change that passes `npm test` but not `npm run lint` is not finished.
 
-## Related
+## Next
 
-- [Develop](develop.md): the gestures, and where a new file goes.
-- [Quality checks](../reference/quality-checks.md): what each gate refuses.
+- [Write a spec](write-a-spec.md) takes you through your first document.
+- [Develop](develop.md) shows the whole loop, up to the check before a commit.
