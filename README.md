@@ -39,13 +39,13 @@ studio.config.ts
 "an api, on Node"
         │
         ▼
- typescript fix ───▶ writes the editor
-        │            files, repairs what
-        │            a machine can repair
+ typescript fix ──▶ writes the editor
+        │           files, repairs what
+        │           a machine can
         ▼
- typescript check ─▶ types, lint, format,
-                     unused code, layers,
-                     names, secrets
+ typescript check ▶ types, lint, format,
+                    unused code, layers,
+                    names, secrets
 ```
 
 - **The tools are fast and known.** [tsrs](https://github.com/oxc-project/tsrs)
