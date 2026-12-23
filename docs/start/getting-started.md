@@ -1,22 +1,24 @@
 # Getting started
 
-From an empty folder to a green `typescript check`: one install, one declaration, three derived files, the scripts, a `Makefile` and a small manual. Every file below is complete as written.
+Take an empty folder to a green `typescript check`, in five short steps. Every file below is complete as written.
 
 ## Before you start
 
-- **Node 24 or later.** Node loads `studio.config.ts` itself, stripping its types, which needs no flag from Node 24 on; the package declares it in `engines`.
-- **npm, pnpm or bun.** The package holds under each of them. The examples below are npm's; under pnpm, `npx typescript ...` is `pnpm exec typescript ...` and `npm ci` is `pnpm install --frozen-lockfile`, and under bun they are `bunx typescript ...` and `bun install --frozen-lockfile`. One check is narrower off npm: `typescript doctor` reads `package-lock.json` and `bun.lock` to pin the browser provider to vitest, and says so rather than parsing a `pnpm-lock.yaml` or a `bun.lockb` ([The provider pinned to its runner](../guides/adopt-a-stricter-release.md#the-provider-pinned-to-its-runner)).
-- **A git repository.** `git init` before the first run. Every gate reads the files git does not ignore, and the manual and the `Makefile` are asked for only at a repository root, a `.git` beside the project. Outside one, the gates walk the disk and those two are never asked.
+- **Node 24 or later.** Node reads `studio.config.ts` itself and strips its types, which needs no flag from Node 24 on.
+- **npm, pnpm or bun.** The examples use npm. Under pnpm, write `pnpm exec typescript` for `npx typescript` and `pnpm install --frozen-lockfile` for `npm ci`. Under bun, write `bunx typescript` and `bun install --frozen-lockfile`.
+- **A git repository.** Run `git init` first. The checks read the files git does not ignore, and the `Makefile` of step 4 is asked for only at the root of a repository.
 
 ```bash
-npm install @jterrazz/typescript --save-dev
+npm install @jterrazz/typescript @types/node --save-dev
 ```
 
-tsc, oxlint, oxfmt, knip, tsdown and Stryker are the package's own dependencies and arrive with it. Never install one of them directly: the project would then hold two opinions of its own toolchain, and their versions drift apart from there. A build not yet published is installed from its checkout by [Install an unreleased build](../guides/install-an-unreleased-build.md).
+The compiler, the linter, the formatter and the other tools arrive with it. Do not install one of them yourself: the project would then hold two versions, and they drift apart. `@types/node` is yours to install because the `node` and `bun` platforms describe Node's own functions. Without it, the type check stops on `Cannot find type definition file for 'node'`.
+
+Your project already has code? Read [Bring it to an existing project](../guides/adopt-on-existing-code.md) after this page.
 
 ## 1. Declare what the project is
 
-A project says two things about itself, in `studio.config.ts`, and every law, check and editor file follows from them: its **kind**, what it is, and its **platform**, what it runs on.
+Say two things: its **kind**, what it is, and its **platform**, what it runs on. Every rule, check and editor file follows from them.
 
 ```ts
 // studio.config.ts
@@ -25,27 +27,21 @@ import { defineConfig } from '@jterrazz/typescript/config';
 export default defineConfig({ kind: 'api', platform: 'node' });
 ```
 
-| Kind      | What it is                                  | Its platforms                       |
-| --------- | ------------------------------------------- | ----------------------------------- |
-| `library` | a package others import, its `exports` kept | any                                 |
-| `api`     | a service answering requests                | `node`, `bun`                       |
-| `cli`     | a command, named in `bin`                   | `node`, `bun`                       |
-| `website` | a site or web application                   | `react`, `next`, `astro`, `browser` |
-| `mobile`  | a mobile application                        | `expo`                              |
+| Kind      | What it is                   | Its platforms                       | `package.json` holds |
+| --------- | ---------------------------- | ----------------------------------- | -------------------- |
+| `library` | A package others import      | any                                 | `exports`            |
+| `api`     | A service answering requests | `node`, `bun`                       | `"private": true`    |
+| `cli`     | A command                    | `node`, `bun`                       | `bin`                |
+| `website` | A site or a web application  | `react`, `next`, `astro`, `browser` | `"private": true`    |
+| `mobile`  | A mobile application         | `expo`                              | `"private": true`    |
 
-A kind describes a project. A monorepo is no kind: it is the repository's shape, read from the `workspaces` of its root `package.json`, and its root declares none ([In a monorepo](#in-a-monorepo)).
+The lists are closed. Your editor refuses `{ kind: 'api', platform: 'react' }` as you type it, and [`check` refuses it too](../reference/quality-checks.md#the-config-one-file-pass). The platform picks [the lint rules](../reference/lint-presets.md#the-profiles) and [the compiler options](../reference/configuration.md#the-tsconfig-presets).
 
-Both are closed lists, typed: an editor refuses `{ kind: 'api', platform: 'react' }` as you write it, and the [Config (one file) pass](../reference/quality-checks.md#the-config-one-file-pass) refuses it in `check`. The platform picks the lint profile and the tsconfig preset; the kind picks what the manifest must hold: a library its `exports`, a cli its `bin`, an application (`api`, `website`, `mobile`) `"private": true`. What each profile adds to the rulebook is [Lint presets](../reference/lint-presets.md#the-profiles)'s; what each tsconfig preset settles is [Configuration](../reference/configuration.md#the-tsconfig-presets)'s.
-
-The `node` and `bun` presets type Node's own API, so a project on either installs those types beside the toolchain; without them the TypeScript Check pass fails on `Cannot find type definition file for 'node'`:
-
-```bash
-npm install @types/node --save-dev
-```
+Several packages in one repository, or no code at all? See [other shapes](#when-your-repository-has-another-shape).
 
 ## 2. The editor files are derived
 
-An editor reads its tools' configs from fixed names at the root, so three files stay there, and each is what the declaration derives, never a place to configure anything:
+An editor looks for its tools' settings under fixed names at the root. So three files stay there, and `typescript fix` writes them from your declaration:
 
 ```ts
 // oxlint.config.ts
@@ -65,17 +61,11 @@ export default await oxfmtConfig(import.meta.url);
 { "extends": "@jterrazz/typescript/tsconfig/node" }
 ```
 
-The `tsconfig.json` names the preset of the platform (`node` for `bun`, the platform's own for the others), and the root of a monorepo keeps none, its members each keeping theirs. `typescript fix` writes all three, and `check` refuses one that says anything else (`config/editor-file-derived`): the content is the toolchain's, so a project changes its lint rules, its format or its build through `studio.config.ts`, where every setting carries its reason ([Configuration](../reference/configuration.md)). Each config passes its own directory, so the `studio.config.ts` beside it is the one read wherever the tool starts, a terminal in `src/` included. An editor is opened on the project itself, since oxlint refuses a type-aware config it finds nested below the folder it starts in ([Quality checks § The derived files](../reference/quality-checks.md#the-derived-files)).
+The last one is `tsconfig.json`, and it names the preset of your platform. Never edit the three: `check` refuses one that says anything else (`config/editor-file-derived`), because a change made there would be invisible in `studio.config.ts`. Change a lint rule, a format or a compiler option [in the settings file](../reference/configuration.md), beside its reason.
 
-No other tool config belongs at the root: knip, the build and mutation testing are configured by the command that runs them, from the same file, and a `knip.json`, a `tsdown.config.ts` or a `stryker.config.json` is refused (`config/no-tool-config`).
-
-A project using `@jterrazz/test` lists its preset, `presets: [test()]`, and its lint rules and checks join the toolchain's. Everything else the settings file can say is [Configuration](../reference/configuration.md)'s.
+No other tool keeps a file at the root. A `knip.json`, a `tsdown.config.ts` or a `stryker.config.json` is refused (`config/no-tool-config`).
 
 ## 3. Wire the CLI into package.json
-
-Every config file above is an ES module, so `package.json` says `"type": "module"`; without it Node warns on every file it loads, and the tools reading one print it. An application is `"private": true` and keeps no `main`: `npm init` writes a `main` and no `private`, and a package that is not private is judged as one the registry would publish, by the [Publish pass](../reference/quality-checks.md#the-publish-packaging-pass) and the manual of step 5.
-
-The scripts are the same for every kind:
 
 ```json
 {
@@ -92,21 +82,21 @@ The scripts are the same for every kind:
 }
 ```
 
-`build` compiles what the manifest publishes (the `exports`, `main` and `bin` targets, each from its source), and a `.cjs` target gets a CommonJS output beside the ESM one, so a library and an application build with the same command. A library and a cli drop `"private": true` and `start`/`dev`: both commands run `dist/index.js`, which a cli whose only target is its `bin` never builds, so a cli is run as its users run it, `node dist/greet.js` ([Building](../reference/building.md)).
-
-What the build produces, and how it reads the entries, is [Building](../reference/building.md).
-
-`test` runs the project's own test runner: the toolchain ships none. The scripts above use vitest, which `@jterrazz/test` builds on, installed beside it with `npm install vitest --save-dev`; `--passWithNoTests` keeps an empty project green until its first test lands, and goes then.
+- **`"type": "module"`** is there because every file above is an ES module. Without it, Node warns on each one.
+- **`"private": true`** marks an application. `npm init` leaves it out and adds a `main`: remove that `main`, or the project is judged as a package npm would publish.
+- **A library or a cli** drops `private`, `start` and `dev`. Those two commands run `dist/index.js`, which a cli often does not have: run it as its users do, with `node dist/greet.js`.
+- **`build`** compiles [what the manifest publishes](../reference/building.md), so every kind uses the same command. A mobile app is the exception: its `build` is `npx expo export`.
+- **`test`** runs your own test runner. The toolchain ships none. For the script above, run `npm install vitest --save-dev`, and drop `--passWithNoTests` once your first test is there.
 
 ### With `@jterrazz/test`, or without it
 
-`@jterrazz/test` is optional. Without it, its conventions never run, a `specs/` folder is judged only by the gates every folder is, and `make test` runs whatever runner the project chose. With it, the project lists its preset in the settings file, as step 2 shows, and `typescript check`, `fix` and `baseline` run its checks with their own ([A preset's checks](../reference/quality-checks.md#a-presets-checks)). How to write its specs is [its own manual](https://www.npmjs.com/package/@jterrazz/test).
+[`@jterrazz/test`](https://www.npmjs.com/package/@jterrazz/test) is an optional sibling with its own test conventions. To use it, list its preset, `presets: [test()]`, in `studio.config.ts`, and [its checks run with the others](../reference/quality-checks.md#a-presets-checks).
 
-A project off the preset keeps its own `vitest.config.ts`, if it needs one, and no rule judges it: `config/editor-file-derived` judges that file only when a listed preset derives it, as `test()` does. What [No config of its own](../reference/quality-checks.md#no-config-of-its-own) refuses either way is a second vitest config, a `vitest.<name>.config.ts` or `vitest.workspace.ts`.
+Without it, none of its conventions run, and you may keep one `vitest.config.ts` of your own. A second one, such as `vitest.<name>.config.ts` or `vitest.workspace.ts`, is refused [either way](../reference/quality-checks.md#no-config-of-its-own).
 
 ## 4. Answer the six gestures in a Makefile
 
-Every repository answers the same six `make` targets at its root, whatever runs under them, so a reader who has never opened it knows how to install, prove and repair it:
+Every repository answers the same six commands: `make install`, `build`, `lint`, `fix`, `test` and `check`. Someone who opens yours for the first time then knows how to install it, prove it and repair it.
 
 ```make
 .PHONY: install build lint fix test mutation check
@@ -130,152 +120,86 @@ check:
 	TYPESCRIPT_GATE=$$$$:$(CURDIR) $(MAKE) lint test mutation
 ```
 
-`typescript test` runs the project's own `test` script, and answers a tree it already proved green from that proof, as `check` and `mutation` do, so a second gate of an unchanged tree runs nothing ([Quality checks § A tree proven green](../reference/quality-checks.md#a-tree-proven-green)).
+- **`typescript test`** runs your `test` script, and skips the work when [this exact tree already passed](../reference/quality-checks.md#a-tree-proven-green).
+- **`mutation`** breaks the lines you changed, one at a time, and fails when a test runs a broken line and notices nothing. It is a helper of `check`, not a seventh gesture. [Mutation](../reference/quality-checks.md#mutation) says what it measures.
+- **`TYPESCRIPT_GATE`** makes the three steps hold the checkout as [one run](../reference/quality-checks.md#one-gate-per-checkout), so no install replaces a file under a running check.
 
-`TYPESCRIPT_GATE` names the recipe's shell as the gate, so `check` and `mutation` hold the checkout in its name from the first step to the last, and the tests between them run under the same lock ([Quality checks § One gate per checkout](../reference/quality-checks.md#one-gate-per-checkout)).
+Three projects add a line:
 
-`check` ends on `mutation`, which reuses of its last report only what the change since leaves standing, on a runner as on a laptop, unless a run is asked cold ([Quality checks § What a report keeps](../reference/quality-checks.md#what-a-report-keeps)); the verdict over the module tests and the whole suite ([Quality checks § Mutation](../reference/quality-checks.md#mutation)): it measures the change not yet committed, or, on a clean tree, the branch since its merge-base with the default branch (the last commit, on the default branch itself), and prints that range in its verdict. `mutation` is no seventh gesture: it is a helper target `check` runs, written so a session can run the verdict alone, and `names/makefile-answers-every-gesture` asks for none. Three cases add a line:
+| Your project                     | Add                                                            | Because                                                 |
+| -------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------- |
+| A library                        | `lint test: build`                                             | The Publish pass judges `dist/`, and a spec may pack it |
+| Any kind whose specs run `dist/` | `test: build`                                                  | Built once before the specs, not once per spec file     |
+| One with a fixer of its own      | [This recipe](../reference/quality-checks.md#the-six-gestures) | Both fixers then run from `make fix`                    |
 
-- **A library** reads its build in both other gates: the Publish pass judges what `dist/` would ship, and a spec of the published package packs it. Its `Makefile` therefore adds `lint test: build`, which builds first whatever the order the gestures run in.
-- **Any kind whose specs run `dist/`** (an application's built entry driven from a `specs/cli/` tree, a website's built server) adds `test: build`, so the gate builds before its specs spawn what they read; a spec that rebuilds the output itself pays the build once per file.
-- **A mobile app** is bundled by its framework, so its `build` is `npx expo export`, never `typescript build`, which builds nothing for that kind ([Building](../reference/building.md#the-entries)).
-
-The `Makefile` is a gate of its own: in a repository, `check` refuses a root with no `Makefile` (`names/repository-has-makefile`) and one with no rule for any of the six (`names/makefile-answers-every-gesture`). A workspace keeps one, at its root; a member owes none. `@jterrazz/test`'s fixers run inside `typescript fix`, so its preset changes nothing here; a repository with a fixer of its own outside the toolchain chains it by the recipe [Quality checks § The six gestures](../reference/quality-checks.md#the-six-gestures) shows.
+`check` refuses a repository with no `Makefile` (`names/repository-has-makefile`), or with one of the six missing (`names/makefile-answers-every-gesture`).
 
 ## 5. Run the gate
 
 ```bash
-npx typescript fix     # formats, sorts package.json, writes .artifacts/ into the .gitignore
-npx typescript check   # every pass, in parallel, then the drift report
+npx typescript fix     # writes the derived files, formats, repairs
+npx typescript check   # runs every pass, in parallel
 ```
 
-In a repository, `check` also asks for the shape every repository of the family keeps: a manual under `docs/` and a root `CLAUDE.md` that routes to it, and no `AGENTS.md`. The smallest manual that passes is a map and the three pages every manual holds:
-
-```text
-CLAUDE.md                  # links docs/README.md
-docs/README.md             # one row per page
-docs/concepts/architecture.md
-docs/guides/develop.md
-docs/guides/test.md
-```
-
-A repository that ships (a `package.json` not marked `"private": true`, such as a library, or a `Dockerfile`) also writes `docs/guides/release.md`. What each page owes is `@jterrazz/documentation`'s to judge. Once it is there, the run ends green:
+Each pass prints its name and its verdict, then a report says how far the project stands from its profile:
 
 ```text
  RUN  TypeScript Check
-✓ Passed (2.1s)
- ...
- RUN  Secrets (credentials)
-✓ Passed (0.4s)
 
+✓ Passed (0.1s)
+
+ RUN  Oxlint Check
+
+✓ Passed (0.6s)
+ ...
  DRIFT  Deviations from the profile
-  declared                              api on node
-  rules off vs profile                  none
-  suppressions                          0
+
+  declared                            api on node
+  exceptions                          0
+  rules off vs profile                none
+  suppressions                        0
   .studio/oxlint-suppressions.json    nothing held
   .studio/baseline.json › typescript  nothing held
-  tool versions                         in range
+  tool versions                       in range
+
+ END  Finalizing quality checks
 
 ✓ All checks passed
 ```
 
-A failing pass prints its whole log, each finding in four parts: what was found, why it matters, how to fix it, and the page to read. Every pass and every rule id is in [Quality checks](../reference/quality-checks.md).
-
-## What the first check asks of the tree
-
-Beyond the files above, `check` judges what the project already holds. On an empty project nothing of it fires; on a project with code, these are the findings a first run usually lands:
-
-- **Names.** A folder or file named `utils`, `helpers`, `common`, `types.ts`, an abbreviation such as `auth` or `cfg`: [the three rosters](../reference/quality-checks.md#the-names-tree-pass).
-- **Root folders.** A root folder off [the root spine](../reference/quality-checks.md#the-root-spine), such as `scripts/`, `test/` or `docker/`, is declared with its reason: [A root beside the spine](../reference/quality-checks.md#a-root-beside-the-spine).
-- **Comments.** Every comment opens with the kind of thing it states, and an old tree records the ones it holds with `typescript baseline`: [A comment states its kind](../reference/lint-presets.md#a-comment-states-its-kind).
-- **Pages.** The manual and the README are judged by a package of its own, [`@jterrazz/documentation`](https://github.com/jterrazz/package-documentation), once `studio.config.ts` lists its preset, `docs()`.
-- **Secrets.** A file carrying a live-looking credential: [the Secrets pass](../reference/quality-checks.md#the-secrets-credentials-pass).
-- **Unused code.** An export, a file or a dependency nothing uses: [knip](../reference/lint-presets.md#unused-code-knip).
-- **The manual and the `Makefile`**, at a repository root: steps 4 and 5 above.
-
-## The shape a consumer keeps
-
-That is the whole contract, and it is meant to stay that size:
-
-- **One devDependency**, `@jterrazz/typescript`.
-- **Two commands**, `typescript check` and `typescript fix`. Every gate sits behind them, so a script calling a tool underneath skips the passes the command orchestrates.
-- **One file of settings**, `studio.config.ts`: the kind, the platform, the presets, and every setting with its reason.
-- **Three derived files**, `oxlint.config.ts`, `oxfmt.config.ts` and `tsconfig.json`, each written by `fix` and refused by `check` when it says anything else. In a monorepo the `tsconfig.json` is one per member: the toolchain measures from the package, not the repository.
-- **Two tracked ledgers at most**, under `.studio/`: the debt the ratchet holds, gone when it is paid ([the ratchet](../reference/quality-checks.md#the-ratchet)).
-- **Six gestures**, the `Makefile` above, and **a manual**, `CLAUDE.md` and `docs/`: both required at a repository root.
-
-A local `compilerOption` is written under `typescript.tsconfig`, with its reason, and lands in the derived `tsconfig.json`; it is still a smell rather than a shortcut. It says the preset lacks something, and settles that lack for one project where nobody else reads it, so the next project meets the same gap and answers it differently. Change the preset instead, where every project gets the answer.
+A failing pass prints its whole log. A finding of the toolchain itself says four things: what was found, why it matters, how to fix it, and the page to read. [Quality checks](../reference/quality-checks.md) has every pass.
 
 ## Where a tool's output goes
 
-Every build, test and lint artefact lives under `.artifacts/<tool>/` at the project root: `.artifacts/tsc/` for the incremental build info, `.artifacts/vitest/` for the test cache and coverage, `.artifacts/stryker/` for mutation runs, `.artifacts/dev/` for the scripts a repository builds for itself. That is one folder per tool that writes, all of it regenerable: one directory to ignore, one to delete, and nothing beside the source.
-
-A cache with no place to point it is turned off rather than left elsewhere: the command runs its tools with jiti's transpile cache off, so knip reading a `vitest.config.ts` writes nothing under `node_modules/.cache/`.
-
-`dist/` is the one exception. It is a build's product, published from beside `src/`, not an artefact.
+Everything a build, a test or a linter leaves behind goes under `.artifacts/<tool>/`: `.artifacts/tsc/`, `.artifacts/vitest/`, `.artifacts/stryker/`. One folder to ignore, and one to delete.
 
 ```bash
-typescript clean   # removes .artifacts/ and leaves dist/ alone
+npx typescript clean   # removes .artifacts/, leaves dist/ alone
 ```
 
-The presets already write there, and the [Gitignore (artefacts) pass](../reference/quality-checks.md#the-gitignore-artefacts-pass) fails a `.gitignore` that still names an artefact anywhere else; `typescript fix` rewrites it.
+`dist/` stays beside `src/`, because it is what you publish and not a leftover. `typescript fix` writes the `.gitignore` lines, and [the Gitignore pass](../reference/quality-checks.md#the-gitignore-artefacts-pass) refuses one that names an artefact anywhere else. `.artifacts/dev/` holds the scripts a repository builds for itself. A cache that cannot be moved there is turned off, so nothing hides under `node_modules/.cache/`.
 
-## Your editor
+## The shape a consumer keeps
 
-Open the editor on the project folder, a workspace on its root, never on a folder above it: oxlint started above the project reads the derived config as a nested one and lints with its own defaults ([Quality checks § The derived files](../reference/quality-checks.md#the-derived-files)).
+That is the whole contract, and it is meant to stay this small:
 
-- **Lint and format.** An Oxc integration (the Oxc extension in VS Code and its forks) runs `oxlint --lsp` and `oxfmt --lsp`; point it at the project's own `node_modules/.bin/oxlint` and `oxfmt`, so the editor runs the versions `check` runs. The type-aware rules need nothing more: oxlint finds `tsrs-lint` in the same `node_modules/.bin`. Turn off any ESLint or Prettier integration for the project, which would judge it by another rulebook.
-- **Types.** `check` type-checks with the TypeScript 7 compiler this package installs, `tsrs`, whose language server runs with `tsrs --lsp --stdio`. Point the editor's TypeScript at it. `node_modules/typescript` is TypeScript 6, kept for two tools that read its JavaScript API ([Architecture](../concepts/architecture.md#two-typescript-compilers-on-purpose)); an editor told to use the workspace version picks that one, and can then disagree with `check`, which stays the verdict.
-- **After an edit of `studio.config.ts`**, save `oxlint.config.ts` or restart the oxlint server: it watches its own config, not the declaration.
+- **One devDependency**, `@jterrazz/typescript`, and two everyday commands, `check` and `fix`. A script that calls a tool underneath skips the passes around it.
+- **One settings file**, `studio.config.ts`, and three derived files.
+- **Two tracked records at most**, under `.studio/`: [the debt the project still carries](../reference/quality-checks.md#the-ratchet), gone when it is paid.
+- **Six gestures** in a `Makefile`.
 
-## In a monorepo
+Think twice before you add a compiler option of your own under `typescript.tsconfig`. It usually means the preset lacks something, and the next project will meet the same gap. Change the preset, and everyone gets the answer.
 
-A repository is a monorepo when its root `package.json` lists `workspaces`. npm owns that fact, and nothing declares it again. The root is a container, never a project: its manifest is `"private": true`, and it declares no kind and no platform. Each member declares its own beside its `package.json`. The root's `studio.config.ts`, when it has one, holds the repository's settings alone (its roots, its oxfmt and oxlint ignores and overrides, its knip entries, its presets), and a root with none of those keeps no file:
+## When your repository has another shape
 
-```ts
-// studio.config.ts, at the root, only when the repository has settings of its own
-import { defineConfig } from '@jterrazz/typescript/config';
+| Your repository                                                            | Read                                                                            |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| <a id="on-an-existing-project"></a>Already has code                        | [Bring it to an existing project](../guides/adopt-on-existing-code.md)          |
+| <a id="in-a-monorepo"></a>Holds several packages                           | [Set up a monorepo](../guides/set-up-a-monorepo.md)                             |
+| <a id="a-repository-with-no-code"></a>Holds no code, only YAML or Markdown | [Check a repository with no code](../guides/check-a-repository-with-no-code.md) |
 
-export default defineConfig({
-    typescript: { roots: { scripts: 'the release scripts the CI workflow runs' } },
-});
-```
+## Next
 
-```ts
-// packages/greeting/studio.config.ts
-import { defineConfig } from '@jterrazz/typescript/config';
-
-export default defineConfig({ kind: 'library', platform: 'node' });
-```
-
-```text
-package.json            # "private": true, "workspaces": ["packages/*"]
-studio.config.ts      # the repository's settings, no kind (or no file at all)
-oxlint.config.ts        # derived; lints each member by its own declaration
-oxfmt.config.ts         # derived
-Makefile                # the six gestures, once for the repository
-CLAUDE.md, docs/        # the manual, once for the repository
-.studio/              # the ledgers, where check runs
-packages/greeting/
-  package.json
-  studio.config.ts    # { kind: 'library', platform: 'node' }
-  tsconfig.json         # derived from the member's platform
-  src/
-```
-
-A kind at the root, or a root npm would publish, is refused by `config/kind-matches-manifest`. The root keeps no `tsconfig.json`, and a member keeps no `oxlint.config.ts`, `oxfmt.config.ts` or `Makefile`. `typescript check` and `fix` run at the root: which passes run once per member and which once for the tree is [Quality checks § In a monorepo](../reference/quality-checks.md#in-a-monorepo), and a member's knip paths carry its folder ([Lint presets § Workspaces](../reference/lint-presets.md#workspaces)).
-
-## A repository with no code
-
-A repository with no code of the toolchain's (YAML, Markdown, an infrastructure, a vault of articles, an application in another language) declares itself in a `studio.config.ts` and keeps no `package.json`:
-
-```ts
-// studio.config.ts
-export default { kind: 'content' };
-```
-
-The file is a plain object, so nothing needs installing for it to load. `typescript check` then judges what means something there (the declaration, the `.artifacts/` ignore, the comments, the names it declares and its empty folders, and the secrets) and runs no TypeScript, linter, formatter or unused-code pass. Which passes, and why each, is [Quality checks § A repository with no code](../reference/quality-checks.md#a-repository-with-no-code). Run it with `npx --yes --package=@jterrazz/typescript -- typescript check`, from a `make lint` or a workflow.
-
-## On an existing project
-
-A project that already has code usually lands red on its first `check`. Two commands make that day short: `typescript doctor` compares the installed tools with what this release expects, and `typescript baseline` records today's findings so that each count may only fall from then on. When to reach for each is [Adopt a stricter release](../guides/adopt-a-stricter-release.md#the-two-gestures).
+- <a id="your-editor"></a>[Set up your editor](../guides/set-up-your-editor.md), so it shows the same findings as you type.
+- [The ideas](../concepts/ideas.md) explains why one declaration is enough.
+- [Configuration](../reference/configuration.md) lists what else the settings file can say.

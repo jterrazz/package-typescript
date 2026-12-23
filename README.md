@@ -24,10 +24,10 @@ disk. The day the disk is full, the customer reads the same words, and nothing
 was saved.
 
 A linter can catch this, once you have chosen it, enabled the right rule and
-given it the types. So can a dozen other tools, each with its own
-configuration. Copy that setup into ten projects, and within a year you have ten
-different setups. This package keeps one, and a version bump brings each
-improvement to every project.
+given it the types. Then come the formatter, the bundler and the unused code
+finder, each with its own configuration. Copy that setup into ten projects, and
+within a year you have ten different setups. This package keeps one, and a
+version bump brings each improvement to every project.
 
 ## How it works
 
@@ -104,16 +104,16 @@ you one to copy.
 
 ## Find your way
 
-| You want to                          | Read                                                                 |
-| ------------------------------------ | -------------------------------------------------------------------- |
-| Set up a new project, step by step   | [Getting started](docs/start/getting-started.md)                     |
-| Add it to a project that has code    | [Bring it to an existing project](docs/guides/adopt-on-existing-code.md) |
-| Understand the ideas behind it       | [The ideas](docs/concepts/ideas.md)                                  |
-| Know why a check failed              | [Quality checks](docs/reference/quality-checks.md)                   |
-| Change a setting                     | [Configuration](docs/reference/configuration.md)                     |
-| Know why a lint rule is on or off    | [Lint presets](docs/reference/lint-presets.md)                       |
-| Change this package                  | [Develop](docs/guides/develop.md)                                    |
-| See every page                       | [The map](docs/README.md)                                            |
+| You want to                        | Read                                                                     |
+| ---------------------------------- | ------------------------------------------------------------------------ |
+| Set up a new project, step by step | [Getting started](docs/start/getting-started.md)                         |
+| Add it to a project that has code  | [Bring it to an existing project](docs/guides/adopt-on-existing-code.md) |
+| Understand the ideas behind it     | [The ideas](docs/concepts/ideas.md)                                      |
+| Know why a check failed            | [Quality checks](docs/reference/quality-checks.md)                       |
+| Change a setting                   | [Configuration](docs/reference/configuration.md)                         |
+| Know why a lint rule is on or off  | [Lint presets](docs/reference/lint-presets.md)                           |
+| Change this package                | [Develop](docs/guides/develop.md)                                        |
+| See every page                     | [The map](docs/README.md)                                                |
 
 The pages ship with the package, so you can also read them offline in
 `node_modules/@jterrazz/typescript/docs/`. The checks on a repository's own pages
