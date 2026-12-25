@@ -2,7 +2,7 @@
     "name": "@jterrazz/typescript",
     "version": "13.1.0",
     "license": "MIT",
-    "author": "Jean-Baptiste Terrazzoni <contact@jterrazz.com>",
+    "author": "Jean-Baptiste Terrazzoni <me@jterrazz.com>",
     "repository": {
         "type": "git",
         "url": "git+https://github.com/jterrazz/package-typescript.git"
