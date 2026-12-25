@@ -13,7 +13,7 @@ the toolchain. This package's own file declared the `lint/` it ships as
 mutation targets, which every library shipping rules declares the same way;
 `@jterrazz/test`'s listed nine projects it could read off its `specs/`, ten
 build entries a file name could say, a rule the rulebook already decided, and
-25 lines of imperative code importing its own build; signews-api's declared
+25 lines of imperative code importing its own build; an API's declared
 the worker and the instrumentation it loads by path, and the process exit its
 kind always owes. A default stated in a repository is copied into the next
 one, never reaches the repositories that lack it, and reads as an exception

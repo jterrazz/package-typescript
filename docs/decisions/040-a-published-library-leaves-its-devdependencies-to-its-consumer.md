@@ -15,8 +15,8 @@ package declared the toolchain an optional peer to keep it out of `dist/`.
 npm counts an installed optional peer of a production dependency as
 production. Every consumer holding `@jterrazz/typescript` as its own
 devDependency therefore kept it, and what it pulls in, through
-`npm ci --omit=dev`: on 2026-10-28 the images of signews-api and
-jterrazz-web carried ls-lint, oxlint, Stryker and vitest, and 15 critical
+`npm ci --omit=dev`: on 2026-10-28 the images of an API and
+a website carried ls-lint, oxlint, Stryker and vitest, and 15 critical
 vulnerabilities in their Go binaries, none of which production runs.
 Dropping the peer made the build try to bundle the toolchain's
 declarations, and fail.

@@ -22,7 +22,7 @@ could then be judged by one compiler and its mutants by another.
 
 Measured on 2026-10-25, each compiler run as the pass runs it
 (`--noEmit --pretty false`) on four projects installed from their lockfiles
-(this package, `@jterrazz/test`, jterrazz-web, signews-api):
+(this package, `@jterrazz/test`, a website, an API):
 
 - the diagnostics are the same, line for line: none on each built tree; 10, 6,
   4 and 83 on the same trees before their build and generated types; 8 on a
@@ -30,7 +30,7 @@ Measured on 2026-10-25, each compiler run as the pass runs it
 - the 7.1 beta is faster or level, and lighter on each: over three
   interleaved runs, 0.32-0.42 s against 0.37-0.40 s here, 0.61-0.70 s against
   0.75-1.12 s on `@jterrazz/test`, 0.33-0.43 s against 0.43-0.56 s on
-  jterrazz-web, 0.29 s against 0.32-0.35 s on signews-api; its peak memory
+  the website, 0.29 s against 0.32-0.35 s on the API; its peak memory
   354 against 454-464 MB, 539-557 against 690-730 MB, 340-369 against
   432-478 MB, and 331-335 against 404-410 MB;
 - a run that reports an error exits 2 on the beta, 1 on 7.0.2.

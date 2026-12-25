@@ -20,13 +20,13 @@ The suite stage already measured only the change
 ([ADR-020](020-mutation-measures-the-whole-suite-over-a-change.md)).
 
 About a third of the mutants Stryker made could not compile: a sample of
-2,420 here and 2,267 in jterrazz-web, each type-checked in memory, read
+2,420 here and 2,267 in a website, each type-checked in memory, read
 31.9 % and 28.6 %, a lower bound. Each one ran tests, and 181 of the 480
 mutants this package declared equivalent were among them.
 
 The verdict treated every line alike. A log call, a line of printed text a
 golden already compares whole and a pricing rule each cost a run and owed an
-assertion or a declaration. In jterrazz-web, 1.9 % of the mutants sit in
+assertion or a declaration. In that website, 1.9 % of the mutants sit in
 `domain/`; the rest are adapters and presentation, held to the same zero.
 
 ## Decision
@@ -73,13 +73,13 @@ assertion or a declaration. In jterrazz-web, 1.9 % of the mutants sit in
     | ---------------------- | -------------------- | ------------------------------------------- | ---------------------------- |
     | this package, 63ae8b8a | 10,525 made, 1,127 s | 116 made (42 refused by the compiler), 82 s | 242 / 80                     |
     | this package, a682280d | 10,627 made, 1,033 s | 169 made (7 refused by the compiler), 193 s | 359 / 217                    |
-    | jterrazz-web, 90f9f0a  | 1,189 made, 135 s    | 31 made; the checker stops on the old tree  | 25 / none                    |
-    | jterrazz-web, dddc94b  | 1,191 made, 210 s    | 11 made, 22 s                               | 40 / 40                      |
+    | the website, 90f9f0a   | 1,189 made, 135 s    | 31 made; the checker stops on the old tree  | 25 / none                    |
+    | the website, dddc94b   | 1,191 made, 210 s    | 11 made, 22 s                               | 40 / 40                      |
 
     On the first three, the whole-suite stage fails its dry run before and
     after alike: an old commit's specs against today's `@jterrazz/test` 17,
     so only the module stage, and the suite's count of mutants made, compare.
-    On jterrazz-web at dddc94b both runs pass: 971 mutants detected before,
+    On the website at dddc94b both runs pass: 971 mutants detected before,
     27 after (glue 27 of 27), in 386 s against 222 s. The machine ran other
     gates meanwhile, so the seconds are an order of size, not a benchmark.
 
@@ -90,10 +90,10 @@ assertion or a declaration. In jterrazz-web, 1.9 % of the mutants sit in
   mutants unchecked (the orchestrator's decision under the owner's
   delegation, 2026-10-20): a tree that does not compile is already red at
   the gate's TypeScript Check, and a fallback would only hide it. An old
-  commit measured against today's packages meets exactly this: jterrazz-web
+  commit measured against today's packages meets exactly this: the website
   at 90f9f0a stops before its first mutant.
 - A glue survivor no longer fails the run by itself: the bar is a number
-  again, for glue only. ADR-019's zero stands for domain. In jterrazz-web,
+  again, for glue only. ADR-019's zero stands for domain. In the website,
   98 % of the mutants are judged against the bar; in this package, the
   six it declares presentation: the check report, the terminal every
   command prints with, the doctor, the mutation command's two refusal

@@ -73,14 +73,14 @@ other gate left it 0.4 GB, one runner, 701.4 s.
 
 - Its verdicts are the old checker's. Measured on 2026-10-20, both checkers
   over every mutant Stryker makes of this package's `src/` and `lint/`
-  (21,543, `lint/self/` left out as the run leaves it) and of jterrazz-web's
+  (21,543, `lint/self/` left out as the run leaves it) and of a website's
   `src/` (5,207), each mutant then run by a command that passes: the same
   6,496 and 1,584 mutants are `CompileError`, mutant for mutant, and no
   other. On two checkers each, on a laptop other sessions loaded, the native
   checker took 399 s and 178 s, the old one 3,383 s and 1,371 s: 8.5 and 7.7
   times faster. A mutant took 22.6 ms at the median on this package, 68 ms
   at the 90th percentile, 173 ms at the 99th; 26, 110 and 959 ms on
-  jterrazz-web.
+  the website.
 - A beta carries the checker. Its API may change before 7.1 is stable, and
   the pin moves with a measured parity run, never by range.
 - The architecture's rule against a second package named `typescript` is
