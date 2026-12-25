@@ -12,6 +12,12 @@ const mutant = (status: string, line: number, replacement = 'true', endLine = li
     status,
 });
 
+const survived = (line: number, column: number, mutatorName: string, replacement: string) => ({
+    ...mutant('Survived', line, replacement),
+    location: { end: { column: 20, line }, start: { column, line } },
+    mutatorName,
+});
+
 const ignored = (line: number, statusReason: string) => ({
     ...mutant('Ignored', line),
     statusReason,
@@ -302,6 +308,42 @@ describe('survivors', () => {
             'pinned text': 1,
             'static, no test loads it': 1,
         });
+    });
+
+    test('survivors are named by file, line, column, mutator then replacement, whatever order their runs finished in', () => {
+        // Given - six survivors reported last first: two files, two lines, two columns, two mutators of one node and two replacements of one mutator
+        const { survivors } = judgedRuns({
+            measured: ['src/a.ts', 'src/b.ts'],
+            ranByTests: NONE_RAN,
+            report: {
+                files: {
+                    'src/b.ts': { mutants: [survived(1, 1, 'ArithmeticOperator', 'a - b')] },
+                    'src/a.ts': {
+                        mutants: [
+                            survived(3, 1, 'ArithmeticOperator', 'a - b'),
+                            survived(2, 9, 'ArithmeticOperator', 'a - b'),
+                            survived(2, 4, 'EqualityOperator', 'a >= b'),
+                            survived(2, 4, 'ConditionalExpression', 'true'),
+                            survived(2, 4, 'ConditionalExpression', 'false'),
+                        ],
+                    },
+                },
+            },
+        });
+
+        // Then - one order, read from what each survivor is
+        expect(
+            survivors.map(({ column, file, line, mutator, replacement }) =>
+                [file, line, column, mutator, replacement].join(' '),
+            ),
+        ).toStrictEqual([
+            'src/a.ts 2 4 ConditionalExpression false',
+            'src/a.ts 2 4 ConditionalExpression true',
+            'src/a.ts 2 4 EqualityOperator a >= b',
+            'src/a.ts 2 9 ArithmeticOperator a - b',
+            'src/a.ts 3 1 ArithmeticOperator a - b',
+            'src/b.ts 1 1 ArithmeticOperator a - b',
+        ]);
     });
 
     test('a range of a file holds a mutant only when what follows the file is lines and nothing else', () => {

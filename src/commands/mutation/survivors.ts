@@ -245,7 +245,12 @@ export function judgedRuns(
         judged.unrun[ABSENT] = forwarded.size + answered.size;
     }
     judged.survivors.sort(
-        (a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.column - b.column,
+        (a, b) =>
+            a.file.localeCompare(b.file) ||
+            a.line - b.line ||
+            a.column - b.column ||
+            a.mutator.localeCompare(b.mutator) ||
+            a.replacement.localeCompare(b.replacement),
     );
     return judged;
 }
