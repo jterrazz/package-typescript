@@ -205,7 +205,7 @@ export default fragment({
         'one-var': on(['never']),
 
         'capitalized-comments': off({
-            by: 'package-design: 198 of 198 reports were false positives (quality study, 2026-09-15)',
+            by: 'a component library: 198 of 198 reports were false positives (quality study, 2026-09-15)',
             kind: 'evidence',
         }),
         'default-case': off(
@@ -237,7 +237,7 @@ export default fragment({
         ),
         'new-cap': off(
             {
-                by: "rule review, 2026-10-05: 37 reports across the estate (package-design 20, signews-mobile 14, spwn 3), not one a defect: libraries' factories their authors named in capitals (react-native-gesture-handler's `Gesture.Pan()`, React Native's `PlatformColor` and `DynamicColorIOS`, Skia's `RuntimeEffect.Make`, next/font's `Geist(...)`) and signews-mobile's dependency-injection `Injectable(...)`; the defect the rule guards, a class called without `new`, is TS2348 under the type check",
+                by: "rule review, 2026-10-05: 37 reports across the estate (a component library 20, a mobile app 14, spwn 3), not one a defect: libraries' factories their authors named in capitals (react-native-gesture-handler's `Gesture.Pan()`, React Native's `PlatformColor` and `DynamicColorIOS`, Skia's `RuntimeEffect.Make`, next/font's `Geist(...)`) and the mobile app's dependency-injection `Injectable(...)`; the defect the rule guards, a class called without `new`, is TS2348 under the type check",
                 kind: 'evidence',
             },
             RULE_REVIEW_SINCE,
@@ -261,7 +261,7 @@ export default fragment({
         'no-ternary': off({ by: 'unicorn/prefer-ternary', kind: 'exclusive' }),
         'no-plusplus': off(
             {
-                by: 'rule review, 2026-09-27: 34 reports on package-test and signews-api, every one a counter, not one a defect; oxfmt writes the semicolons whose absence it guards',
+                by: 'rule review, 2026-09-27: 34 reports on package-test and an API, every one a counter, not one a defect; oxfmt writes the semicolons whose absence it guards',
                 kind: 'evidence',
             },
             RULE_REVIEW_SINCE,

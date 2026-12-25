@@ -173,7 +173,7 @@ export default fragment({
             files: ['**/specs/studio.config.ts'],
             rules: {
                 'vitest/prefer-importing-vitest-globals': off({
-                    by: "studio-os pilot, 2026-10-07: its fix wrote `import { test } from 'vitest'` over the settings file's `test` preset import, and every reader of the file then judged on defaults",
+                    by: "a monorepo pilot, 2026-10-07: its fix wrote `import { test } from 'vitest'` over the settings file's `test` preset import, and every reader of the file then judged on defaults",
                     kind: 'evidence',
                 }),
             },

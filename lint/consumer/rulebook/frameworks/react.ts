@@ -138,7 +138,7 @@ export default fragment({
         }),
         'react/todo': off(
             {
-                by: 'typescript/prefer-nullish-coalescing: it asks a lazy init for the `??=` the React Compiler does not compile yet, and `todo` reports that gap as an error (jterrazz-web pilot, 2026-10-06); a construct the compiler skips leaves a component unoptimised, never wrong',
+                by: 'typescript/prefer-nullish-coalescing: it asks a lazy init for the `??=` the React Compiler does not compile yet, and `todo` reports that gap as an error (a website pilot, 2026-10-06); a construct the compiler skips leaves a component unoptimised, never wrong',
                 kind: 'exclusive',
             },
             '11.0.0',

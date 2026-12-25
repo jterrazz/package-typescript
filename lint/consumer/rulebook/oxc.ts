@@ -52,7 +52,7 @@ export default fragment({
         }),
         'oxc/no-map-spread': off(
             {
-                by: 'eslint/prefer-object-spread: the copy no-map-spread accepts in a `.map` is `Object.assign`, which prefer-object-spread rewrites back into the spread, so the two fixers undo each other (jterrazz-web pilot, 2026-10-06); the estate copies, it does not mutate the item',
+                by: 'eslint/prefer-object-spread: the copy no-map-spread accepts in a `.map` is `Object.assign`, which prefer-object-spread rewrites back into the spread, so the two fixers undo each other (a website pilot, 2026-10-06); the estate copies, it does not mutate the item',
                 kind: 'exclusive',
             },
             '11.0.0',

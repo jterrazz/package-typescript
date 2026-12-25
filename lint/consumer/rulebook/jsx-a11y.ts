@@ -46,7 +46,7 @@ export default fragment({
         ),
         'jsx-a11y/prefer-tag-over-role': off(
             {
-                by: 'an accessible SVG is `<svg role="img">` with a title, which the rule reads as a request for an `<img>` it cannot be, and the rule takes no option; no-redundant-roles, role-supports-aria-props and no-static-element-interactions still hold the roles a tag already carries (signews-web, 2026-10-10)',
+                by: 'an accessible SVG is `<svg role="img">` with a title, which the rule reads as a request for an `<img>` it cannot be, and the rule takes no option; no-redundant-roles, role-supports-aria-props and no-static-element-interactions still hold the roles a tag already carries (a website, 2026-10-10)',
                 kind: 'evidence',
             },
             '11.0.0',

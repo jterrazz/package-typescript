@@ -10,7 +10,7 @@
 [ADR-019](019-mutation-judges-zero-survivors-not-a-score.md) left two kinds of
 code with no mutation measure, and asked the owner's word on them. Code only
 the specs prove: 351 mutants no module test runs in this package, 832 in
-`@jterrazz/test`, 43 in signews-api, besides every source with no module test
+`@jterrazz/test`, 43 in an API, besides every source with no module test
 at all. And static mutants (code that runs as a module loads, a table, a
 pattern, a function's definition), which Stryker either reruns against every
 test or skips under `ignoreStatic`: 515 skipped here, measured again on

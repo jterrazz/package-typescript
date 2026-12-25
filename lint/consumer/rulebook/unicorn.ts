@@ -160,7 +160,7 @@ export default fragment({
 
         'unicorn/prefer-top-level-await': off(
             {
-                by: "jterrazz-typescript/promise-is-awaited: it reads a module-level `.catch()` as a promise chain whatever the type, so every zod schema given a fallback failed it (signews-web's response schemas, read 2026-10-08); the plugin's rule refuses a top-level chain and an async function called where it is declared, and reads a value given to `.catch()` as no promise",
+                by: "jterrazz-typescript/promise-is-awaited: it reads a module-level `.catch()` as a promise chain whatever the type, so every zod schema given a fallback failed it (a website's response schemas, read 2026-10-08); the plugin's rule refuses a top-level chain and an async function called where it is declared, and reads a value given to `.catch()` as no promise",
                 kind: 'covered',
             },
             '11.0.0',
@@ -195,7 +195,7 @@ export default fragment({
         }),
         'unicorn/prefer-event-target': off(
             {
-                by: "rule review, 2026-10-04: its one report, signews-api's pipeline event bus, would have changed how a throwing handler fails: EventEmitter throws it to the emitter, Node's EventTarget raises it as an uncaught exception; the portability it buys is no server's, and an emitter in browser code is a dependency the bundle already shows",
+                by: "rule review, 2026-10-04: its one report, an API's pipeline event bus, would have changed how a throwing handler fails: EventEmitter throws it to the emitter, Node's EventTarget raises it as an uncaught exception; the portability it buys is no server's, and an emitter in browser code is a dependency the bundle already shows",
                 kind: 'evidence',
             },
             '11.0.0',

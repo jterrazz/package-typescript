@@ -10,3 +10,6 @@ jobs:
     check:
         name: Check
         uses: jterrazz/studio-actions/.github/workflows/check.yaml@main
+        with:
+            # value: a reworded rule text is one mutant over a hundred tests; 15 of them need more than 30 minutes.
+            timeout-minutes: 75

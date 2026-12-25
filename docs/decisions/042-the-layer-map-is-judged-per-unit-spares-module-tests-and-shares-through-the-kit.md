@@ -17,7 +17,7 @@ list was empty and the pass returned before cruising anything. A member's
 own `studio.config.ts` layers and its hexagonal layout were never judged
 from the root, although the manual said a member's `src/domain/` is held
 like the root's. Run from the member's folder, the same pass judged it.
-studio-station's `apps/desktop` declares twelve layers that no gate read.
+A monorepo's `apps/desktop` declares twelve layers that no gate read.
 
 The hexagonal map refused a module test for what a module test is for. The
 cruise skips only the ground a test stands on (`__expected__`,
@@ -29,7 +29,7 @@ the module it tests had done it.
 The map named one shared folder, `presentation/features/common/`, which the
 Names (tree) pass refuses: `common` is a grab-bag word of the standard. The
 map's one way of sharing between features could not exist in a tree the
-toolchain passes. No consumer kept a `features/common/`; studio-station's
+toolchain passes. No consumer kept a `features/common/`; that monorepo's
 desktop member already puts what features and screens share in
 `presentation/kit/`, a name the owner chose.
 

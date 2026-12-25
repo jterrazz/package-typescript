@@ -19,14 +19,14 @@ export default fragment({
         'import/extensions': IMPORT_EXTENSIONS_NEVER,
         'react/capitalized-calls': off(
             {
-                by: 'signews-mobile pilot, 2026-10-06: 4 reports, 0 a component called as a function: react-native-gesture-handler builds its gestures with capitalised factories (`Gesture.Pan()`, `Tap()`, `Native()`, `Exclusive()`), as React Native names `PlatformColor` and `DynamicColorIOS`, the evidence that turned eslint/new-cap off',
+                by: 'a mobile app pilot, 2026-10-06: 4 reports, 0 a component called as a function: react-native-gesture-handler builds its gestures with capitalised factories (`Gesture.Pan()`, `Tap()`, `Native()`, `Exclusive()`), as React Native names `PlatformColor` and `DynamicColorIOS`, the evidence that turned eslint/new-cap off',
                 kind: 'evidence',
             },
             '11.0.0',
         ),
         'react/purity': off(
             {
-                by: 'package-design pilot, 2026-10-10: a gesture handler written as a reanimated worklet reads and writes shared values that the compiler rule reads as impure calls in render; the worklet runs on the UI thread, outside React render, so the rule has nothing to say there',
+                by: 'a component library pilot, 2026-10-10: a gesture handler written as a reanimated worklet reads and writes shared values that the compiler rule reads as impure calls in render; the worklet runs on the UI thread, outside React render, so the rule has nothing to say there',
                 kind: 'evidence',
             },
             '11.0.0',
