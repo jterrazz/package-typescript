@@ -24,9 +24,9 @@ const TREE: Readonly<Record<string, string>> = {
         '/*! kept by minifiers */\n/* stylelint-disable */\n/** invariant: one grid */\na {\n    /* the colour */\n    color: red;\n}\n/* see stylelint-disable */\n',
 };
 
-function tree(): string {
+function tree(files: Readonly<Record<string, string>> = TREE): string {
     const root = mkdtempSync(join(tmpdir(), 'comments-pass-'));
-    for (const [path, text] of Object.entries(TREE)) {
+    for (const [path, text] of Object.entries(files)) {
         mkdirSync(dirname(join(root, path)), { recursive: true });
         writeFileSync(join(root, path), text);
     }
@@ -71,6 +71,26 @@ describe('comments', () => {
             ],
             writes: [],
         });
+    });
+
+    test('reports a workspace member’s source stylesheet and spares its public copy', async () => {
+        // Given - the same kindless comment in two sheets beside a TypeScript source
+        const root = tree({
+            'package.json': '{"workspaces":["packages/*"]}',
+            'packages/web/package.json': '{"name":"web"}',
+            'packages/web/public/theme.scss': '// the colour\n',
+            'packages/web/src/index.ts': '// the colour\nexport {};\n',
+            'packages/web/src/theme.scss': '// the colour\n',
+        });
+
+        // When - the pass reads the whole workspace
+        const result = await comments.check(contextOf(readCommandLine([root]), basePresetsOf));
+        rmSync(root, { force: true, recursive: true });
+
+        // Then - only the source sheet needs a kind
+        expect(result.findings?.map(({ path }) => path)).toStrictEqual([
+            'packages/web/src/theme.scss',
+        ]);
     });
 
     test('deletes no comment in fix mode, and reports the same findings', async () => {
