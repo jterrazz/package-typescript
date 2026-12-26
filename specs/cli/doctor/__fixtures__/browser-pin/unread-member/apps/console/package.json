@@ -2,7 +2,7 @@
   "name": "fixture-browser-pin-unread-member-console",
   "private": true,
   "devDependencies": {
-    "@vitest/browser-playwright": "4.1.10",
-    "vitest": "4.1.10"
+    "@vitest/browser-playwright": "4.1.12",
+    "vitest": "4.1.12"
   }
 }
