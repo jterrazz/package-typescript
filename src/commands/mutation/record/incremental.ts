@@ -8,7 +8,15 @@ import { readManifest } from '../../../../lint/kit/project/manifest.js';
 import { testFileOf } from '../../../../lint/kit/project/mutation-report.js';
 import { dryRunOf } from './dry-run-files.js';
 import type { DryRunKept, DryRunOver } from './dry-run-files.js';
-import { changedBetween, inputsOf, isLoadable, ownBuildOf, reachOf, roleOf } from './inputs.js';
+import {
+    changedBetween,
+    inputsOf,
+    isLoadable,
+    oncePerFile,
+    ownBuildOf,
+    reachOf,
+    roleOf,
+} from './inputs.js';
 import type { Inputs } from './inputs.js';
 import { observedOf, observedOnDisk, ranBy } from './observed.js';
 import type { Observed } from './observed.js';
@@ -99,7 +107,7 @@ function onlyFunctionsIn(
         staysInFunctions,
     }: { before: Inputs; now: ReadonlyMap<string, string>; staysInFunctions: StaysInFunctions },
 ): (source: string) => boolean {
-    return (source) => {
+    return oncePerFile((source) => {
         const kept = join(textsOf(project, incremental), String(before[source]));
         // outside: `git diff --no-index` exits 1 when the two files differ, which is the answer read here.
         const diff = gitRun(project, [
@@ -118,7 +126,7 @@ function onlyFunctionsIn(
             { after: String(now.get(source)), before: () => String(readFileSync(kept)) },
             diff.stdout,
         );
-    };
+    });
 }
 
 /** The text of every file of the inputs a test may load. */

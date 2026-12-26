@@ -6,6 +6,9 @@ import { onTestFinished } from 'vitest';
 import { git } from '../../../../../lint/kit/project/git.js';
 import { isList, objectOf, parsedObject } from '../../../../../lint/kit/project/json.js';
 import type { ObservedTest } from '../../../../drivers/stryker/record-folders.js';
+import { diffStaysInFunctions } from '../../../../drivers/tsc/change-shape.js';
+import { incrementalKeptWhileInputsHold, recordInputs } from '../incremental.js';
+import { observedFrom } from '../observed.js';
 
 const mutant = (id: string, coveredBy: string[], killedBy: string[] = []) => ({
     coveredBy,
@@ -92,3 +95,33 @@ export function idsByFile(report: unknown): Record<string, string[]> {
 
 export const parsedAt = (path: string): Record<string, unknown> =>
     parsedObject(readFileSync(path, 'utf8'));
+
+export const keptOf = (root: string, incremental: string, cold: boolean) =>
+    incrementalKeptWhileInputsHold(root, incremental, {
+        cold,
+        staysInFunctions: diffStaysInFunctions,
+    });
+
+export const startedIn = (root: string, cold = false) =>
+    keptOf(root, 'suite-incremental', cold).inputs;
+
+export const reportOf = (root: string): string =>
+    join(root, '.artifacts/stryker/suite-incremental.json');
+
+export const recordOf = (root: string): Record<string, unknown> =>
+    parsedAt(join(root, '.artifacts/stryker/suite-incremental.inputs.json'));
+
+export const keptIn = (root: string): Record<string, string[]> =>
+    idsByFile(parsedAt(reportOf(root)));
+
+export function ranOnce(
+    observed: readonly ObservedTest[] = MODULE_TESTS,
+    files: Record<string, string> = FILES,
+): string {
+    const root = projectWith(files);
+    const inputs = startedIn(root) ?? {};
+    writeFileSync(reportOf(root), JSON.stringify(REPORT));
+    recordInputs(root, 'suite-incremental', { inputs, observed: observedFrom(observed) });
+
+    return root;
+}

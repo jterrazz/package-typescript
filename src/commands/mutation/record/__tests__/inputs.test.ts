@@ -1,8 +1,7 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 
 import {
     changedBetween,
@@ -15,8 +14,7 @@ import {
     reachOf,
     roleOf,
 } from '../inputs.js';
-
-const roots: string[] = [];
+import { projectWith } from './incremental.fixtures.js';
 
 const placeholder = (name: string): string => ['$', '{', name, '}'].join('');
 
@@ -32,25 +30,6 @@ const OWN_BUILD = ownBuildOf({
         '#types': './dist/types.d.ts',
     },
     name: '@jterrazz/typescript',
-});
-
-function projectWith(files: Record<string, string>): string {
-    const root = mkdtempSync(join(tmpdir(), 'incremental-'));
-    roots.push(root);
-    execFileSync('git', ['init', '--quiet'], { cwd: root });
-    for (const [path, text] of Object.entries(files)) {
-        mkdirSync(join(root, path, '..'), { recursive: true });
-        writeFileSync(join(root, path), text);
-    }
-    mkdirSync(join(root, '.artifacts/stryker'), { recursive: true });
-
-    return root;
-}
-
-afterEach(() => {
-    for (const root of roots.splice(0)) {
-        rmSync(root, { force: true, recursive: true });
-    }
 });
 
 describe('inputs', () => {
@@ -252,34 +231,46 @@ import j from './j.mjs';`;
         });
     });
 
-    test('reachOf — what a file loads to the end of its imports, a cycle walked once, and whether any of them loads the build', () => {
-        // Given - a test reaching a, which reaches b, which reaches a again; c reached by nothing; d loading the build
-        const reach = reachOf(
-            new Map([
-                ['src/__tests__/a.test.ts', "import '../a.js';"],
-                ['src/a.ts', "import { b } from './b.js';"],
-                ['src/b.ts', "import { a } from './a.js';"],
-                ['src/c.ts', "import { b } from './b.js';"],
-                ['src/d.ts', "import x from '@jterrazz/typescript';"],
-                ['src/__tests__/d.test.ts', "import { d } from '../d.js';"],
-            ]),
-            ownBuildOf({ name: '@jterrazz/typescript' }),
-        );
+    test('reachOf — tests enter a shared cycle from different sides, reading each module once per plan', () => {
+        // Given - a cycle shared by two tests, only the first loading the build through d
+        const sources = new Map([
+            ['first.test.ts', "import './d.js';"],
+            ['second.test.ts', "import './b.js';"],
+            ['a.ts', "import './b.js'; import './c.js';"],
+            ['b.ts', "import './a.js';"],
+            ['c.ts', "import '#external';"],
+            ['d.ts', "import '#checker'; import './a.js';"],
+            ['unused.ts', ''],
+        ]);
+        const read = vi.spyOn(sources, 'get');
+        let lookups = 0;
+        const reach = reachOf(sources, {
+            ...OWN_BUILD,
+            get imports() {
+                lookups += 1;
 
-        // Then - the cycle once, c out of reach; the build reached through d
-        expect(reach('src/__tests__/a.test.ts')).toStrictEqual({
-            everything: false,
-            files: new Set(['src/a.ts', 'src/b.ts']),
+                return OWN_BUILD.imports;
+            },
         });
-        expect(reach('src/__tests__/d.test.ts')).toStrictEqual({
-            everything: true,
-            files: new Set(['src/d.ts']),
-        });
-        expect(reach('src/__tests__/a.test.ts')).toBe(reach('src/__tests__/a.test.ts'));
-        expect(reach('src/__tests__/unknown.test.ts')).toStrictEqual({
-            everything: false,
-            files: new Set(),
-        });
+
+        // When - each test reaches the whole cycle and c, then a new plan sees c load the build
+        const first = reach('first.test.ts');
+        const second = reach('second.test.ts');
+        const changed = reachOf(new Map(sources).set('c.ts', "import '#checker';"), OWN_BUILD);
+
+        // Then - only the first reaches the build until c changes, each import resolved once
+        const files = new Set(['a.ts', 'b.ts', 'c.ts']);
+        expect(first).toStrictEqual({ everything: true, files: new Set([...files, 'd.ts']) });
+        expect([second, reach('a.ts')]).toStrictEqual([
+            { everything: false, files },
+            { everything: false, files },
+        ]);
+        expect(reach('first.test.ts')).toBe(first);
+        expect([lookups, read.mock.calls.length]).toStrictEqual([2, 6]);
+        expect([changed('second.test.ts'), reach('unknown.test.ts')]).toStrictEqual([
+            { everything: true, files },
+            { everything: false, files: new Set() },
+        ]);
     });
 
     test('changedBetween — a file whose bytes differ, one added and one removed', () => {
