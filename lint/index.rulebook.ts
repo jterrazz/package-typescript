@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { OxlintConfig, OxlintOverride } from 'oxlint';
 
 import { basePresetsOf } from './consumer/catalogue/preset.js';
@@ -24,7 +24,7 @@ import {
 } from './kit/project/workspace-members.js';
 
 const PLUGIN_PATHS: Readonly<Record<string, string>> = Object.freeze({
-    'jterrazz-typescript': createRequire(import.meta.url).resolve('#plugin'),
+    'jterrazz-typescript': fileURLToPath(import.meta.resolve('#plugin')),
 });
 
 export const PROFILE_CONFIGS: Readonly<Record<Platform, OxlintConfig>> = Object.freeze({

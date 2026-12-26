@@ -52,8 +52,9 @@ export async function mutantsInstrumented(
             mutate: true,
             name: join(project, file),
         })),
+        // invariant: `legacyDecorators` is the default of Stryker's own `mutator.legacyDecorators`, which no run sets, so a file is parsed here as the run parses it.
         // Stryker disable next-line ArrayDeclaration: Stryker excludes a mutator by its name, and the name a mutant puts in this list is no mutator's, so it excludes nothing, as the empty list does
-        { excludedMutations: [], ignorers, plugins: null },
+        { excludedMutations: [], ignorers, legacyDecorators: true, plugins: null },
     );
 
     return mutants.map(({ fileName, location, mutatorName, replacement, status }) => {

@@ -2,6 +2,7 @@ import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { delimiter, join } from 'node:path';
 import process from 'node:process';
+import { fileURLToPath } from 'node:url';
 
 import { readSettings } from '../../../lint/index.rules.js';
 import { ARTIFACTS, DEV_OUTPUT, MUTATION_OUTPUT } from '../../../lint/kit/project/build-plan.js';
@@ -57,7 +58,7 @@ export const IGNORERS_FILE = `${MUTATION_OUTPUT}/ignorers.mjs`;
 
 const PLUGINS = [
     createRequire(import.meta.url).resolve('@stryker-mutator/vitest-runner'),
-    createRequire(import.meta.url).resolve('#mutant-checker'),
+    fileURLToPath(import.meta.resolve('#mutant-checker')),
     `./${REPORTER_FILE}`,
     `./${PREVIOUS_KILLERS.file}`,
     `./${IGNORERS_FILE}`,

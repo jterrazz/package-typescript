@@ -1,5 +1,5 @@
-import { createRequire } from 'node:module';
 import process from 'node:process';
+import { fileURLToPath } from 'node:url';
 
 import type { PresetChecker } from '../../../lint/kit/project/preset.js';
 import { run } from '../run.js';
@@ -7,7 +7,7 @@ import type { Stream } from '../run.js';
 
 const TYPELESS_WARNING = '--disable-warning=MODULE_TYPELESS_PACKAGE_JSON';
 
-const checkerProgram = (): string => createRequire(import.meta.url).resolve('#checker');
+const checkerProgram = (): string => fileURLToPath(import.meta.resolve('#checker'));
 
 export async function checker(
     pass: string,

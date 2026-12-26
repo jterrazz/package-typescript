@@ -69,6 +69,22 @@ describe('enumerate', () => {
         await expect(mutantsMade(project, [], IGNORERS)).resolves.toStrictEqual([]);
     });
 
+    test('mutantsMade — a decorated parameter is parsed as the run parses it, under the legacy decorators', async () => {
+        // Given - a class whose constructor parameter carries a decorator, which only the legacy syntax allows
+        const project = projectWith({
+            'src/desk.ts':
+                'export class Desk {\n    constructor(@Named() readonly open: boolean) {\n        this.open = !open;\n    }\n}\n',
+        });
+
+        const made = await mutantsMade(project, ['src/desk.ts'], IGNORERS);
+
+        // Then - its mutants are made, where the standard syntax refuses the file
+        expect(made.map(({ mutator, replacement }) => ({ mutator, replacement }))).toStrictEqual([
+            { mutator: 'BlockStatement', replacement: '{}' },
+            { mutator: 'BooleanLiteral', replacement: 'open' },
+        ]);
+    });
+
     test('mutantsInstrumented — every mutant Stryker makes of the files, what a directive or an ignorer sets aside included and marked so', async () => {
         // Given - a source that logs, and decides
         const project = projectWith({

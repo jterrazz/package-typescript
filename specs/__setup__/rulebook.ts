@@ -9,6 +9,7 @@ import {
     writeFileSync,
 } from 'node:fs';
 import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { isRecord, parsedJson } from './parsed-json.js';
 import { newDirectory } from './temporary-directory.js';
@@ -22,6 +23,8 @@ const OXLINT = resolve(REPOSITORY, 'node_modules/.bin/oxlint');
 const OXFMT = resolve(REPOSITORY, 'node_modules/.bin/oxfmt');
 const TSC = resolve(REPOSITORY, 'node_modules/.bin/tsrs');
 
+const RULEBOOK = fileURLToPath(import.meta.resolve('#rulebook'));
+
 export const PROFILES = Object.freeze([
     { name: 'node', tsconfig: 'node' },
     { name: 'next', tsconfig: 'next' },
@@ -34,13 +37,13 @@ export const PROFILES = Object.freeze([
 // outside: the profiles ship as values of the `#rulebook` entry; oxlint reads a config by path, so each is laid as a module.
 const PROFILE_MODULES = newDirectory('jterrazz-profiles-');
 
-export const DERIVED_CONFIG = `import { oxlintConfigAt } from ${JSON.stringify(resolve(REPOSITORY, 'dist/rulebook.js'))};\n\nexport default await oxlintConfigAt(import.meta.dirname);\n`;
+export const DERIVED_CONFIG = `import { oxlintConfigAt } from ${JSON.stringify(RULEBOOK)};\n\nexport default await oxlintConfigAt(import.meta.dirname);\n`;
 
 export function profilePath(name: string): string {
     const path = resolve(PROFILE_MODULES, `${name}.mjs`);
     writeFileSync(
         path,
-        `import { PROFILE_CONFIGS } from ${JSON.stringify(resolve(REPOSITORY, 'dist/rulebook.js'))};\n\nexport default PROFILE_CONFIGS.${name};\n`,
+        `import { PROFILE_CONFIGS } from ${JSON.stringify(RULEBOOK)};\n\nexport default PROFILE_CONFIGS.${name};\n`,
     );
 
     return path;

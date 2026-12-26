@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url';
+
 import { OXFMT_CONFIG_NAMES } from '../../../lint/kit/project/editor-config-names.js';
 import { binaryIn, HOISTED_BESIDE_PACKAGE } from '../../../lint/kit/project/package-root.js';
 import { editorConfigOf } from '../editor-config.js';
@@ -8,7 +10,7 @@ export const oxfmtBinary = (fallbackBin = HOISTED_BESIDE_PACKAGE): string =>
     binaryIn('oxfmt', fallbackBin);
 
 export const oxfmtConfig = (): ToolConfig =>
-    editorConfigOf(OXFMT_CONFIG_NAMES, 'dist/oxfmt-standin.js');
+    editorConfigOf(OXFMT_CONFIG_NAMES, fileURLToPath(import.meta.resolve('#oxfmt-standin')));
 
 // outside: oxfmt fails a path list that matches nothing, which a subset of the project may.
 const targetsOf = (paths: readonly string[]): string[] =>

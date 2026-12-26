@@ -11,13 +11,14 @@ import {
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
 
 import { generatedRoots, strykerConfig, strykerRun } from '../stryker.js';
 
 const RUNNER = createRequire(import.meta.url).resolve('@stryker-mutator/vitest-runner');
 
-const CHECKER = createRequire(import.meta.url).resolve('#mutant-checker');
+const CHECKER = fileURLToPath(import.meta.resolve('#mutant-checker'));
 
 // outside: a stand-in for Stryker that runs from the project's own install, as `stryker run <config>` does, and writes the report its config names, an empty one, only where the config is found from the folder it runs in.
 const STRYKER_STANDIN = `#!/usr/bin/env node

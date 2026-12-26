@@ -11,10 +11,10 @@ import {
     utimesSync,
     writeFileSync,
 } from 'node:fs';
-import { createRequire } from 'node:module';
 import { hostname, tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import process from 'node:process';
+import { fileURLToPath } from 'node:url';
 
 import { ARTIFACTS } from '../../../../lint/kit/project/build-plan.js';
 import { git } from '../../../../lint/kit/project/git.js';
@@ -146,7 +146,7 @@ export function toolchainOf(dist: string): string {
     return `${String(version)} ${hash.digest('hex')}`;
 }
 
-const runningDist = (): string => dirname(createRequire(import.meta.url).resolve('#command'));
+const runningDist = (): string => dirname(fileURLToPath(import.meta.resolve('#command')));
 
 export const hostNow = (): Host => ({
     arch: process.arch,
