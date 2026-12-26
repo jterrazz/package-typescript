@@ -210,38 +210,57 @@ export function namesItsOwnBuild(text: string, build: OwnBuild): boolean {
 /** What a test file can load in its own process: the modules its imports reach, or every source where one of them loads the package's build. */
 export type Reach = { everything: boolean; files: ReadonlySet<string> };
 
-/** The reach of each file, walked once: what a module names, what those name, to the end. */
-export function reachOf(
-    sources: ReadonlyMap<string, string>,
-    build: OwnBuild,
-): (file: string) => Reach {
-    const known = new Set(sources.keys());
-    const memo = new Map<string, Reach>();
+/** Keep each file's answer within the plan that reads it. */
+export function oncePerFile<T>(read: (file: string) => T): (file: string) => T {
+    const memo = new Map<string, T>();
 
     return (file) => {
         const held = memo.get(file);
         if (held !== undefined) {
             return held;
         }
+        const answer = read(file);
+        memo.set(file, answer);
+
+        return answer;
+    };
+}
+
+type DirectImports = { loadsBuild?: boolean; named: readonly string[]; text: string };
+
+/** Each walk follows the same direct imports, but keeps its own visited files so cycles close from any starting point. */
+export function reachOf(
+    sources: ReadonlyMap<string, string>,
+    build: OwnBuild,
+): (file: string) => Reach {
+    const known = new Set(sources.keys());
+    const importsOf = oncePerFile((file): DirectImports | null => {
+        const text = sources.get(file);
+
+        return text === undefined ? null : { named: namedBy(file, text, known), text };
+    });
+
+    return oncePerFile((file) => {
         const files = new Set<string>();
         let everything = false;
         const pending = [file];
         for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
-            const text = sources.get(next);
-            if (text === undefined) {
+            const imports = importsOf(next);
+            if (imports === null) {
                 continue;
             }
-            everything ||= namesItsOwnBuild(text, build);
-            for (const named of namedBy(next, text, known)) {
+            if (!everything) {
+                imports.loadsBuild ??= namesItsOwnBuild(imports.text, build);
+                everything = imports.loadsBuild;
+            }
+            for (const named of imports.named) {
                 if (!files.has(named)) {
                     files.add(named);
                     pending.push(named);
                 }
             }
         }
-        const reach = { everything, files };
-        memo.set(file, reach);
 
-        return reach;
-    };
+        return { everything, files };
+    });
 }

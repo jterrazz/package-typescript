@@ -1,11 +1,10 @@
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, onTestFinished, test } from 'vitest';
+import { describe, expect, onTestFinished, test, vi } from 'vitest';
 
 import { objectOf } from '../../../../../lint/kit/project/json.js';
 import { STAGES } from '../../../../../lint/kit/project/mutation-stages.js';
-import type { ObservedTest } from '../../../../drivers/stryker/record-folders.js';
 import {
     diffStaysInFunctions,
     linesStayInFunctions,
@@ -14,52 +13,31 @@ import {
     freshTestsIn,
     incrementalKeptWhileInputsHold,
     incrementalPlanned,
+    plannedDryRun,
     recordInputs,
 } from '../incremental.js';
 import { observedFrom } from '../observed.js';
 import {
     FILES,
     idsByFile,
+    keptIn,
+    keptOf,
     MODULE_TESTS,
     parsedAt,
     projectWith,
+    ranOnce,
+    recordOf,
     REPORT,
+    reportOf,
     SPEC_QUIET,
     SPEC_RAN_A,
+    startedIn,
 } from './incremental.fixtures.js';
 
-const keptOf = (root: string, incremental: string, cold: boolean) =>
-    incrementalKeptWhileInputsHold(root, incremental, {
-        cold,
-        staysInFunctions: diffStaysInFunctions,
-    });
+const BODY = FILES['src/h.ts'].replace('return H;', 'return H + 1;');
 
-const plannedIn = (root: string) =>
-    incrementalPlanned(root, 'suite-incremental', {
-        cold: false,
-        staysInFunctions: diffStaysInFunctions,
-    });
-
-const startedIn = (root: string, cold = false) => keptOf(root, 'suite-incremental', cold).inputs;
-
-const reportOf = (root: string): string => join(root, '.artifacts/stryker/suite-incremental.json');
-
-const recordOf = (root: string): Record<string, unknown> =>
-    parsedAt(join(root, '.artifacts/stryker/suite-incremental.inputs.json'));
-
-const keptIn = (root: string): Record<string, string[]> => idsByFile(parsedAt(reportOf(root)));
-
-function ranOnce(
-    observed: readonly ObservedTest[] = MODULE_TESTS,
-    files: Record<string, string> = FILES,
-): string {
-    const root = projectWith(files);
-    const inputs = startedIn(root) ?? {};
-    writeFileSync(reportOf(root), JSON.stringify(REPORT));
-    recordInputs(root, 'suite-incremental', { inputs, observed: observedFrom(observed) });
-
-    return root;
-}
+const plannedIn = (root: string, staysInFunctions = diffStaysInFunctions) =>
+    incrementalPlanned(root, 'suite-incremental', { cold: false, staysInFunctions });
 
 describe('incremental', () => {
     test('incrementalKeptWhileInputsHold — a run on the inputs its report was written on keeps the report whole, and records them again with no test followed yet', () => {
@@ -93,10 +71,7 @@ describe('incremental', () => {
         const loading = ranOnce(SPEC_RAN_A);
 
         // When - h's function changes in one tree, its constant in the other, and a run starts in each
-        writeFileSync(
-            join(body, 'src/h.ts'),
-            FILES['src/h.ts'].replace('return H;', 'return H + 1;'),
-        );
+        writeFileSync(join(body, 'src/h.ts'), BODY);
         writeFileSync(join(loading, 'src/h.ts'), FILES['src/h.ts'].replace('H = 1', 'H = 2'));
         const { carried, dryRun } = incrementalKeptWhileInputsHold(body, 'suite-incremental', {
             cold: false,
@@ -128,10 +103,7 @@ describe('incremental', () => {
         const root = ranOnce(SPEC_RAN_A);
 
         // When - h's function changes, a's module test is deleted, and a dry run mutates h.ts whole, by a reading of lines that would call them all in functions
-        writeFileSync(
-            join(root, 'src/h.ts'),
-            FILES['src/h.ts'].replace('return H;', 'return H + 1;'),
-        );
+        writeFileSync(join(root, 'src/h.ts'), BODY);
         rmSync(join(root, 'src/__tests__/a.test.ts'));
         const { carried, dryRun } = incrementalKeptWhileInputsHold(root, 'suite-incremental', {
             cold: false,
@@ -174,10 +146,7 @@ describe('incremental', () => {
         rmSync(join(root, '.artifacts/stryker/suite-incremental.sources'), { recursive: true });
 
         // When - h's function changes, and a run starts
-        writeFileSync(
-            join(root, 'src/h.ts'),
-            FILES['src/h.ts'].replace('return H;', 'return H + 1;'),
-        );
+        writeFileSync(join(root, 'src/h.ts'), BODY);
         startedIn(root);
 
         // Then - the spec's mutants are measured again with b's
@@ -364,6 +333,37 @@ describe('incremental', () => {
             undefined,
             false,
         ]);
+    });
+
+    test('incrementalPlanned — the report and dry run classify a shared change once per plan, whether it stays inside functions or not', () => {
+        // Given - two tests whose processes loaded h without running it, and one that imports it
+        const root = ranOnce(SPEC_QUIET.map((seen) => ({ ...seen, loaded: ['src/h.ts'] })));
+        const classify = vi.fn<typeof diffStaysInFunctions>(diffStaysInFunctions);
+        const plan = (text: string) => {
+            writeFileSync(join(root, 'src/h.ts'), text);
+            const planned = plannedIn(root, classify);
+            const { dryRun } = plannedDryRun(planned, {
+                lines: new Map([['src/h.ts', [4]]]),
+                linesInFunctions: linesStayInFunctions,
+            });
+
+            return { kept: idsByFile(planned.report), tests: dryRun?.kept };
+        };
+
+        // When - the same record is read first against a change to the body, then to the constant
+        const body = plan(BODY);
+        const loading = plan(FILES['src/h.ts'].replace('H = 1', 'H = 2'));
+
+        // Then - only the second change reaches every test, each change read just once
+        expect(body).toStrictEqual({
+            kept: { 'src/a.ts': ['1', '2'], 'src/b.ts': [] },
+            tests: ['src/__tests__/b.test.ts'],
+        });
+        expect(loading).toStrictEqual({
+            kept: { 'src/a.ts': [], 'src/b.ts': [] },
+            tests: ['specs/a.spec.ts', 'src/__tests__/a.test.ts', 'src/__tests__/b.test.ts'],
+        });
+        expect(classify).toHaveBeenCalledTimes(2);
     });
 
     test('incrementalPlanned — reads what the report keeps of the change and writes nothing, the record and the report left as the last run left them', () => {
