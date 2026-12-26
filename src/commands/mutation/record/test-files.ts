@@ -72,6 +72,8 @@ export const handsFilesTo = (script: string): boolean => ONE_VITEST.test(script)
 export const testScriptOf = (project: string): string =>
     stringOf(objectOf(readManifest(project)?.scripts).test)?.trim() ?? '';
 
+const NO_RECORD = 'no record of what each test reaches, which `typescript mutation` leaves';
+
 /** The test files the change since the branch's base reaches in the project, read from the suite's record, or every one and why. */
 export function testFilesReachedIn(project: string): TestFiles {
     if (workspaceMembers(project).length > 0) {
@@ -81,9 +83,12 @@ export function testFilesReachedIn(project: string): TestFiles {
         return every('the test script is not one vitest command, so it cannot be handed the files');
     }
     const recorded = recordedOf(project, STAGES.suite.incremental);
+    if (recorded === undefined) {
+        return every(NO_RECORD);
+    }
     const inputs = inputsOf(project);
-    if (recorded === undefined || inputs === undefined) {
-        return every('no record of what each test reaches, which `typescript mutation` leaves');
+    if (inputs === undefined) {
+        return every(NO_RECORD);
     }
     const base = branchBaseFor(project);
     const sinceBase = base === undefined ? undefined : pathsChangedSince(project, base);
