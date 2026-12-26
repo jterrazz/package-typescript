@@ -217,6 +217,28 @@ describe('test-files', () => {
         expect(testFilesReachedIn(root)).toMatchObject({ files: ['src/__tests__/x.test.ts'] });
     });
 
+    test('testFilesReachedIn — a missing or broken record runs every test without reading the install', () => {
+        // Given - a recorded project whose install lock can no longer be read as a file
+        const root = projectOf(VITEST_PROJECT);
+        recorded(root);
+        const record = join(root, '.artifacts/stryker/suite-incremental.inputs.json');
+        mkdirSync(join(root, 'node_modules/.package-lock.json'), { recursive: true });
+        expect(() => testFilesReachedIn(root)).toThrow('EISDIR');
+
+        // When - the suite record is missing, then truncated
+        rmSync(record);
+        const missing = testFilesReachedIn(root);
+        writeFileSync(record, '{');
+        const truncated = testFilesReachedIn(root);
+
+        // Then - either way the script runs every file for the same reason
+        const every = {
+            kind: 'every',
+            reason: 'no record of what each test reaches, which `typescript mutation` leaves',
+        };
+        expect([missing, truncated]).toStrictEqual([every, every]);
+    });
+
     test('testFilesReachedIn — runs every file with no record, a test script that is not one vitest command, a workspace root, and no repository', () => {
         // Given - a project with no record, one whose script chains a second command, a workspace root, and a folder git does not know
         const unrecorded = projectOf(VITEST_PROJECT);
