@@ -1,5 +1,6 @@
 import { basename } from 'node:path';
 import process from 'node:process';
+import { fileURLToPath } from 'node:url';
 
 import { OXLINT_CONFIG_NAMES } from '../../../lint/kit/project/editor-config-names.js';
 import { binaryIn, HOISTED_BESIDE_PACKAGE } from '../../../lint/kit/project/package-root.js';
@@ -12,7 +13,7 @@ export const oxlintBinary = (fallbackBin = HOISTED_BESIDE_PACKAGE): string =>
     binaryIn('oxlint', fallbackBin);
 
 export const oxlintConfig = (): ToolConfig =>
-    editorConfigOf(OXLINT_CONFIG_NAMES, 'dist/oxlint-standin.js');
+    editorConfigOf(OXLINT_CONFIG_NAMES, fileURLToPath(import.meta.resolve('#oxlint-standin')));
 
 // outside: oxlint names its backend override after the original linter. A strict install can keep tsrs out of the project's PATH.
 function lintEnvironment(): NodeJS.ProcessEnv {

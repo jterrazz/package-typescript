@@ -12,6 +12,7 @@ export const IN_PROCESS_VARIABLE = '__TYPESCRIPT_MUTATION_IN_PROCESS__';
 // hazard: V8 serializes a compile-cached script without the source positions its precise coverage relies on, so a process the dry run spawns compiles nothing through Node's compile cache; a process a mutant's tests spawn compiles through it, as under the project's own test run.
 // invariant: every mutant the dry run ran in a test file's own process, loading it or running its tests, is written where IN_PROCESS_VARIABLE names: such a mutant is live in the worker, and a module that worker loaded under another mutant would keep it.
 // invariant: what each test's processes ran is written where OBSERVED_TESTS_VARIABLE names: the sources whose functions they ran and the sources of every script they loaded. It is none for a test no process started for, while it ran, while its file loaded or between its tests, and no record of either for a test one of whose processes V8 would not profile or died before it could hand back what it ran.
+// invariant: a test is named as Stryker's vitest runner names it, its suites joined by the separator that runner provides (`testNameSeparator`), since coverage written under any other name is dropped and the mutants only a process ran would read as run by no test.
 export const MUTANT_SETUP_SOURCE = `import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { SourceMap } from 'node:module';
@@ -121,7 +122,7 @@ if (inject('mode') === 'mutant') {
         for (let suite = task.suite; suite; suite = suite.suite) {
             parts.unshift(suite.name);
         }
-        return \`\${task.file?.filepath ?? 'unknown.js'}#\${parts.join(' ').trim()}\`;
+        return \`\${task.file?.filepath ?? 'unknown.js'}#\${parts.join(inject('testNameSeparator')).trim()}\`;
     };
     const fileWide = {};
     const fileObserved = { blind: false, functions: new Map(), spawned: false };

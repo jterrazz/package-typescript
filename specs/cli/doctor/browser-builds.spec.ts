@@ -32,8 +32,8 @@ const HEAD = `
 
             Pinned together
 
-              vitest                      4.1.10
-              @vitest/browser-playwright  4.1.10      ok
+              vitest                      4.1.12
+              @vitest/browser-playwright  4.1.12      ok
 
 
             Browsers

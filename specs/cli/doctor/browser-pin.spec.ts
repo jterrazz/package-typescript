@@ -21,8 +21,8 @@ describe('browser-pin', () => {
 
             Pinned together
 
-              vitest                      4.1.10
-              @vitest/browser-playwright  4.1.10      ok
+              vitest                      4.1.12
+              @vitest/browser-playwright  4.1.12      ok
 
 
             Resolved studio.config.ts
@@ -47,10 +47,10 @@ describe('browser-pin', () => {
 
             Pinned together
 
-              vitest                      4.1.10
-              @vitest/browser-playwright  4.1.9       skewed
+              vitest                      4.1.12
+              @vitest/browser-playwright  4.1.11      skewed
 
-            found: @vitest/browser-playwright 4.1.9 is not vitest 4.1.10 · why: @vitest/browser-playwright is versioned with vitest and must equal it exactly: a patch apart loads a second copy of its internals · fix: pin both to the same version · read: docs/guides/adopt-a-stricter-release.md#the-provider-pinned-to-its-runner
+            found: @vitest/browser-playwright 4.1.11 is not vitest 4.1.12 · why: @vitest/browser-playwright is versioned with vitest and must equal it exactly: a patch apart loads a second copy of its internals · fix: pin both to the same version · read: docs/guides/adopt-a-stricter-release.md#the-provider-pinned-to-its-runner
 
             Resolved studio.config.ts
 
@@ -75,10 +75,10 @@ describe('browser-pin', () => {
 
             Pinned together
 
-              vitest                      4.1.10
-              @vitest/browser-playwright  4.1.9       skewed
+              vitest                      4.1.12
+              @vitest/browser-playwright  4.1.11      skewed
 
-            found: @vitest/browser-playwright 4.1.9 is not vitest 4.1.10 · why: @vitest/browser-playwright is versioned with vitest and must equal it exactly: a patch apart loads a second copy of its internals · fix: pin both to the same version · read: docs/guides/adopt-a-stricter-release.md#the-provider-pinned-to-its-runner
+            found: @vitest/browser-playwright 4.1.11 is not vitest 4.1.12 · why: @vitest/browser-playwright is versioned with vitest and must equal it exactly: a patch apart loads a second copy of its internals · fix: pin both to the same version · read: docs/guides/adopt-a-stricter-release.md#the-provider-pinned-to-its-runner
 
             Resolved studio.config.ts
 
