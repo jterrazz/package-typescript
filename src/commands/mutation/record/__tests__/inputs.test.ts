@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import {
     changedBetween,
@@ -253,28 +253,26 @@ import j from './j.mjs';`;
     });
 
     test('reachOf — what a file loads to the end of its imports, a cycle walked once, and whether any of them loads the build', () => {
-        // Given - a test reaching a, which reaches b, which reaches a again; c reached by nothing; d loading the build
-        const reach = reachOf(
-            new Map([
-                ['src/__tests__/a.test.ts', "import '../a.js';"],
-                ['src/a.ts', "import { b } from './b.js';"],
-                ['src/b.ts', "import { a } from './a.js';"],
-                ['src/c.ts', "import { b } from './b.js';"],
-                ['src/d.ts', "import x from '@jterrazz/typescript';"],
-                ['src/__tests__/d.test.ts', "import { d } from '../d.js';"],
-            ]),
-            ownBuildOf({ name: '@jterrazz/typescript' }),
-        );
+        // Given - two readers enter the same cycle from opposite sides, a third loads the build
+        const sources = new Map([
+            ['src/__tests__/a.test.ts', "import '../a.js';"],
+            ['src/a.ts', "import { b } from './b.js';"],
+            ['src/b.ts', "import { a } from './a.js';"],
+            ['src/c.ts', "import { b } from './b.js';"],
+            ['src/d.ts', "import x from '@jterrazz/typescript';"],
+            ['src/__tests__/d.test.ts', "import { d } from '../d.js';"],
+        ]);
+        const reads = vi.spyOn(sources, 'get');
+        const reach = reachOf(sources, ownBuildOf({ name: '@jterrazz/typescript' }));
 
-        // Then - the cycle once, c out of reach; the build reached through d
-        expect(reach('src/__tests__/a.test.ts')).toStrictEqual({
-            everything: false,
-            files: new Set(['src/a.ts', 'src/b.ts']),
-        });
+        // Then - both readers reach the same cycle with one read per module, only d loads the build
+        const cycle = { everything: false, files: new Set(['src/a.ts', 'src/b.ts']) };
+        expect([reach('src/__tests__/a.test.ts'), reach('src/c.ts')]).toStrictEqual([cycle, cycle]);
         expect(reach('src/__tests__/d.test.ts')).toStrictEqual({
             everything: true,
             files: new Set(['src/d.ts']),
         });
+        expect(reads).toHaveBeenCalledTimes(sources.size);
         expect(reach('src/__tests__/a.test.ts')).toBe(reach('src/__tests__/a.test.ts'));
         expect(reach('src/__tests__/unknown.test.ts')).toStrictEqual({
             everything: false,

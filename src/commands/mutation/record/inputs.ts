@@ -217,6 +217,8 @@ export function reachOf(
 ): (file: string) => Reach {
     const known = new Set(sources.keys());
     const memo = new Map<string, Reach>();
+    // invariant: tests share a module's direct imports, never a partial walk through a cycle.
+    const imports = new Map<string, { loadsBuild: boolean; named: string[] }>();
 
     return (file) => {
         const held = memo.get(file);
@@ -227,12 +229,20 @@ export function reachOf(
         let everything = false;
         const pending = [file];
         for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
-            const text = sources.get(next);
-            if (text === undefined) {
-                continue;
+            let direct = imports.get(next);
+            if (direct === undefined) {
+                const text = sources.get(next);
+                if (text === undefined) {
+                    continue;
+                }
+                direct = {
+                    loadsBuild: namesItsOwnBuild(text, build),
+                    named: namedBy(next, text, known),
+                };
+                imports.set(next, direct);
             }
-            everything ||= namesItsOwnBuild(text, build);
-            for (const named of namedBy(next, text, known)) {
+            everything ||= direct.loadsBuild;
+            for (const named of direct.named) {
                 if (!files.has(named)) {
                     files.add(named);
                     pending.push(named);
