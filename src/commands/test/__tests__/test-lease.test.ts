@@ -47,15 +47,17 @@ describe('test-lease', () => {
         ]);
     });
 
-    test('leasedTest — the script is handed its workers before the files, and a run of every test file alone teaches the cost, a failed one too, leaving no watch behind', async () => {
-        // Given - under a pinned scheduler, runs with no lease, a run of one file and a failed run of every file, each sampled once
+    test('leasedTest — the script gets its workers before the files and only a full leased run samples memory and teaches the cost, even on failure', async () => {
+        // Given - each run lasts one sampling interval under a pinned scheduler
         using _ = clock.run('2026-10-24T00:00:00Z');
         const lease = { line: '', workers: 3 };
         const few = project();
         const every = project();
         const handed: (readonly string[])[] = [];
+        const timers: number[] = [];
         const run = async (args: readonly string[]): Promise<number> => {
             handed.push(args);
+            timers.push(vi.getTimerCount());
             await vi.advanceTimersByTimeAsync(2000);
 
             return 1;
@@ -68,14 +70,16 @@ describe('test-lease', () => {
         ];
         const written: unknown = JSON.parse(readFileSync(join(every, COSTS_FILE), 'utf8'));
 
-        // Then - the files alone without a lease, the count first with one; only the run of every file wrote a cost, every status kept, and no timer left
+        // Then - only the full leased run started a watch and wrote a cost, every status kept and no timer left
         expect([
             handed,
+            timers,
             statuses,
             existsSync(join(few, COSTS_FILE)),
             vi.getTimerCount(),
         ]).toStrictEqual([
             [[], ['a.test.ts'], ['--maxWorkers=3', 'a.test.ts'], ['--maxWorkers=3']],
+            [0, 0, 0, 1],
             [1, 1, 1, 1],
             false,
             0,

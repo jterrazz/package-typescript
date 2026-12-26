@@ -42,7 +42,7 @@ export function testLease(
     };
 }
 
-/** Runs the test script over `files` (none: every test file) on its lease: the workers handed to it, the memory of Vitest and of what its workers start watched, and the cost learned from a run of every test file, a failed one's too, since a run of a few files leaves workers idle and would price them short. */
+/** Hands the script its leased workers. Only a full run (no files named) samples memory and teaches the cost, even on failure. A selection can leave workers idle and underprice them. */
 export async function leasedTest(
     project: string,
     { files, lease }: { files: readonly string[]; lease: TestLease },
@@ -51,17 +51,19 @@ export async function leasedTest(
     if (lease === undefined) {
         return await run(files);
     }
+    const args = [`--maxWorkers=${String(lease.workers)}`, ...files];
+    if (files.length > 0) {
+        return await run(args);
+    }
     const watch = residentWatch(process.pid, SAMPLED_EVERY_MS, { depth: TOOL_DEPTH });
     try {
-        return await run([`--maxWorkers=${String(lease.workers)}`, ...files]);
+        return await run(args);
     } finally {
         const samples = watch.stop();
-        if (files.length === 0) {
-            costLearned(project, 'vitest', {
-                below: samples.map(({ below }) => below),
-                tools: samples.map(({ tools }) => tools),
-                workers: lease.workers,
-            });
-        }
+        costLearned(project, 'vitest', {
+            below: samples.map(({ below }) => below),
+            tools: samples.map(({ tools }) => tools),
+            workers: lease.workers,
+        });
     }
 }
