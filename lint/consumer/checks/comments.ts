@@ -81,9 +81,9 @@ export const comments: Pass = Object.freeze({
         const findings: Finding[] = [];
         const isKept = await filesKeptByteForByte(context);
         const read = context.files().flatMap((path) => {
-            const language = isKept(path) ? undefined : languageOf(path);
+            const language = languageOf(path);
 
-            return language === undefined ? [] : [{ language, path }];
+            return language === undefined || isKept(path) ? [] : [{ language, path }];
         });
         for (const { language, path } of read) {
             const text = readText(context.root, path) ?? '';
