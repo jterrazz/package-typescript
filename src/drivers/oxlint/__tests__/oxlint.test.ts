@@ -1,7 +1,8 @@
 import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 
+import { CAPACITY_VARIABLE } from '../../../../lint/kit/project/capacity.js';
 import { recordingTool } from '../../__tests__/recording-tool.fixtures.js';
 import { fixedUnder, linted, suppressionsRecorded } from '../oxlint.js';
 
@@ -12,9 +13,14 @@ const backend = {
     fast: '0',
 };
 
+afterEach(() => {
+    vi.unstubAllEnvs();
+});
+
 describe('oxlint', () => {
     test('a lint appends both streams of oxlint to the log another run already wrote', async () => {
         // Given - a log a run before this one wrote
+        vi.stubEnv(CAPACITY_VARIABLE, 'memory=4g');
         const tool = recordingTool(true);
         const log = join(tool.directory, 'lint.log');
         writeFileSync(log, 'before\n');
@@ -31,6 +37,7 @@ describe('oxlint', () => {
 
     test('a fix runs under the wrapper config, which oxlint is told not to lint', async () => {
         // Given - a wrapper config written beside the project
+        vi.stubEnv(CAPACITY_VARIABLE, 'cpus=1');
         const tool = recordingTool(true);
 
         // When - the fixes are applied under it
@@ -46,6 +53,7 @@ describe('oxlint', () => {
             {
                 ...backend,
                 args: [
+                    '--threads=1',
                     '--type-aware',
                     '--fix',
                     '-c',
@@ -61,6 +69,7 @@ describe('oxlint', () => {
 
     test('recording the suppressions suppresses every report, then prunes the ones no report needs, silently', async () => {
         // Given - the config's arguments and the targets
+        vi.stubEnv(CAPACITY_VARIABLE, 'cpus=1,memory=4g');
         const tool = recordingTool(true);
 
         // When - the suppressions are recorded
@@ -70,7 +79,14 @@ describe('oxlint', () => {
         expect(tool.calls()).toStrictEqual(
             ['--suppress-all', '--prune-suppressions'].map((recording) => ({
                 ...backend,
-                args: ['-c', 'oxlint.config.ts', '--type-aware', recording, 'src/a.ts'],
+                args: [
+                    '--threads=1',
+                    '-c',
+                    'oxlint.config.ts',
+                    '--type-aware',
+                    recording,
+                    'src/a.ts',
+                ],
                 silent: true,
             })),
         );

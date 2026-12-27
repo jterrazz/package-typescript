@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 import { OXLINT_CONFIG_NAMES } from '../../../lint/kit/project/editor-config-names.js';
 import { binaryIn, HOISTED_BESIDE_PACKAGE } from '../../../lint/kit/project/package-root.js';
-import { editorConfigOf } from '../editor-config.js';
+import { editorConfigOf, editorThreads } from '../editor-config.js';
 import type { ToolConfig } from '../editor-config.js';
 import { packageBinary } from '../package-binary.js';
 import { run } from '../run.js';
@@ -30,7 +30,7 @@ export async function linted(
     args: readonly string[],
     log: string,
 ): Promise<number> {
-    return await run(binary, args, {
+    return await run(binary, [...editorThreads(), ...args], {
         env: lintEnvironment(),
         stderr: 'stdout',
         stdout: { append: true, path: log },
@@ -57,8 +57,9 @@ export async function suppressionsRecorded(
     config: readonly string[],
     targets: readonly string[],
 ): Promise<void> {
+    const args = [...editorThreads(), ...config, '--type-aware'];
     for (const recording of ['--suppress-all', '--prune-suppressions']) {
-        await run(binary, [...config, '--type-aware', recording, ...targets], {
+        await run(binary, [...args, recording, ...targets], {
             env: lintEnvironment(),
             stderr: 'ignore',
             stdout: 'ignore',

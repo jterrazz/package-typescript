@@ -110,6 +110,7 @@ you one to copy.
 | Add it to a project that has code  | [Bring it to an existing project](docs/guides/adopt-on-existing-code.md) |
 | Understand the ideas behind it     | [The ideas](docs/concepts/ideas.md)                                      |
 | Know why a check failed            | [Quality checks](docs/reference/quality-checks.md)                       |
+| Limit Oxlint and Oxfmt threads     | [Thread limits](docs/reference/quality-checks.md#editor-tool-threads)    |
 | Change a setting                   | [Configuration](docs/reference/configuration.md)                         |
 | Know why a lint rule is on or off  | [Lint presets](docs/reference/lint-presets.md)                           |
 | Change this package                | [Develop](docs/guides/develop.md)                                        |
