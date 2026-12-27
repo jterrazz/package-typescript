@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url';
 
 import { OXFMT_CONFIG_NAMES } from '../../../lint/kit/project/editor-config-names.js';
 import { binaryIn, HOISTED_BESIDE_PACKAGE } from '../../../lint/kit/project/package-root.js';
-import { editorConfigOf } from '../editor-config.js';
+import { editorConfigOf, editorThreads } from '../editor-config.js';
 import type { ToolConfig } from '../editor-config.js';
 import { run } from '../run.js';
 
@@ -23,7 +23,7 @@ export async function formatted(
     paths: readonly string[],
     log: string,
 ): Promise<number> {
-    return await run(binary, [...args, ...targetsOf(paths)], {
+    return await run(binary, [...editorThreads(), ...args, ...targetsOf(paths)], {
         stderr: 'stdout',
         stdout: { path: log },
     });
@@ -35,7 +35,7 @@ export async function filesFormatted(
     args: readonly string[],
     ...files: string[]
 ): Promise<number> {
-    return await run(binary, [...args, ...targetsOf(files)], {
+    return await run(binary, [...editorThreads(), ...args, ...targetsOf(files)], {
         stderr: 'ignore',
         stdout: 'ignore',
     });

@@ -24,15 +24,19 @@ function oxlintAlone(form: Record<string, string>): string {
     const kept = Object.entries(process.env).filter(
         ([variable]) => !FORM_VARIABLES.includes(variable),
     );
-    const linted = spawnSync(OXLINT, ['--type-aware', '--deny-warnings', 'index.ts', 'shapes.ts'], {
-        cwd: project,
-        encoding: 'utf8',
-        env: {
-            ...Object.fromEntries(kept),
-            ...form,
-            PATH: `${resolve(REPOSITORY, 'node_modules/.bin')}:${process.env.PATH ?? ''}`,
+    const linted = spawnSync(
+        OXLINT,
+        ['--threads=1', '--type-aware', '--deny-warnings', 'index.ts', 'shapes.ts'],
+        {
+            cwd: project,
+            encoding: 'utf8',
+            env: {
+                ...Object.fromEntries(kept),
+                ...form,
+                PATH: `${resolve(REPOSITORY, 'node_modules/.bin')}:${process.env.PATH ?? ''}`,
+            },
         },
-    });
+    );
 
     return linted.stdout;
 }
@@ -79,9 +83,9 @@ describe('oxlint-report', () => {
         // Given - a project whose one file breaks a rule of every frame shape, and oxlint's own report on it
         const expected = oxlintAlone(form);
 
-        // When - the quality checks run there, in the same environment
+        // When - the quality checks run there with the same single thread as oxlint's own report
         const result = await cli
-            .env({ ...formOnly(form), ...onlyPasses('oxlint') })
+            .env({ ...formOnly(form), ...onlyPasses('oxlint'), TYPESCRIPT_CAPACITY: 'cpus=1' })
             .fixture(directory('./__fixtures__/oxlint-report/'))
             .exec('check');
 

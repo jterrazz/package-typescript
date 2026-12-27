@@ -387,6 +387,12 @@ oxlint leaves its exit code at 0 for a warn-severity diagnostic, and a pass that
 
 There is no warn tier, in this rulebook or in `@jterrazz/test`'s: a rule is on at `error`, its debt held by the ratchet, or off with a recorded reason. oxlint's suppressions hold errors alone, so a warning is a diagnostic nothing can hold down. A JS plugin composed beside the rulebook that still ships one fails the pass on it, and the pass says so in four parts beneath oxlint's report: its fix is to promote the rule to `error`, which the ratchet can then hold.
 
+### Editor tool threads
+
+Set `TYPESCRIPT_CAPACITY=cpus=2` to give Oxlint and Oxfmt up to two threads **each** when processing files in `check`, `fix` and `baseline`. The limit is the smaller of the requested CPU count and the parallelism Node reports. Without a CPU count, including a memory-only budget, each tool chooses its own thread count.
+
+The two tools can run together during `check`. The limit applies separately to each invocation. Other passes and the type-aware backend keep their own concurrency.
+
 ### The two rewriters run in order
 
 Every pass of `check` runs in parallel, and `fix` keeps that, except for the two passes that WRITE. `oxlint --fix` and `oxfmt` rewrite the same files, so in parallel whichever finishes second lands its own copy over the other's work, and the `check` that follows fails on what the fix had just settled. In fix mode they run one after the other, the linter first; every read-only pass still runs beside them.
