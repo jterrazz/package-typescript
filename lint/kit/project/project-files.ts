@@ -39,12 +39,12 @@ function gitSweep(root: string): null | string[] {
 function ignoredAmong(root: string, spelled: readonly string[]): string[] {
     const { status, stdout } = gitRun(
         root,
-        ['check-ignore', '--no-index', '--stdin'],
-        spelled.join('\n'),
+        ['check-ignore', '--no-index', '-z', '--stdin'],
+        spelled.join('\0'),
     );
     // Stryker disable next-line ConditionalExpression: a list that holds no ignored path, asked again by halves, still holds none
     if (status === 0 || status === 1) {
-        return stdout.split('\n');
+        return stdout.split('\0');
     }
     const half = Math.floor(spelled.length / 2);
 

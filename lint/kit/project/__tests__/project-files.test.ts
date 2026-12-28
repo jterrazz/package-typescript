@@ -276,6 +276,18 @@ describe('projectFiles', () => {
         ]);
     });
 
+    test('ignoredPaths keeps quoted names whole and never treats part of a name as a path', () => {
+        // Given - a directory rule and a visible name whose last line also names an ignored file
+        const root = repositoryTracking(['src/a.ts']);
+        writeFileSync(join(root, '.gitignore'), 'dist/\nonly.txt\n');
+        const ignored = ['dist/café', 'dist/two words', 'dist/a"b', 'dist/a\tb', 'dist/a\nb'];
+
+        // Then - each path is one record, even when Git would quote it
+        expect(ignoredPaths(root, [...ignored, 'keep\nonly.txt', 'src/a.ts'])).toStrictEqual(
+            new Set(ignored),
+        );
+    });
+
     test('ignoredPaths — are the ones git ignores, one beyond a symbolic link leaving every other answered, and none outside a repository', () => {
         // Given - a repository ignoring dist/, a link to a folder, and paths of each beside one beyond the link
         const paths = ['src/a.ts', 'dist/a.js', 'linked/a.ts', 'dist', 'notes.md'];
