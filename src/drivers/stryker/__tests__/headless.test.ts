@@ -69,7 +69,7 @@ describe('headless', () => {
             [
                 '--input-type=module',
                 '--eval',
-                `const { default: open } = await import('open');
+                `const { default: open } = await import(${JSON.stringify(import.meta.resolve('open'))});
 await open(${JSON.stringify(URL)}, { wait: true }).then(
     () => process.stdout.write('opened'),
     () => process.stdout.write('refused'),

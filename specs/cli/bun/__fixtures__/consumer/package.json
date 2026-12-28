@@ -9,6 +9,6 @@
     },
     "devDependencies": {
         "@jterrazz/typescript": "11.0.0",
-        "bun": "1.5.0"
+        "bun-compiler": "npm:bun@1.5.0"
     }
 }
