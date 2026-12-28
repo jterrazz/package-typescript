@@ -80,7 +80,7 @@
         "@jterrazz/typescript": "file:.",
         "@types/node": "^24.19.5",
         "@types/react": "^19.3.3",
-        "bun": "1.5.0",
+        "bun-compiler": "npm:bun@1.5.0",
         "open": "^11.0.4",
         "react": "^19.3.1",
         "vitest": "^5.1.2"

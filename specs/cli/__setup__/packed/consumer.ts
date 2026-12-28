@@ -16,7 +16,10 @@ const packed = process.env.PACKED_PACKAGE ?? '';
 
 function install(): void {
     cpSync(packed, join(installed, '@jterrazz', 'typescript'), { recursive: true });
-    const project = readManifest(process.cwd());
+    // outside: a single editor file can use the installed preset without declaring a project.
+    const project = existsSync(join(process.cwd(), 'package.json'))
+        ? readManifest(process.cwd())
+        : {};
     const own = [
         ...runtimeDependencies(project),
         ...Object.keys(project.devDependencies ?? {}),
