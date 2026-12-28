@@ -3,15 +3,13 @@ import {
     chmodSync,
     existsSync,
     mkdirSync,
-    mkdtempSync,
     readdirSync,
     readFileSync,
-    realpathSync,
     rmSync,
     utimesSync,
     writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { hostname } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
 
@@ -19,57 +17,20 @@ import { parsedObject } from '../../../../../lint/kit/project/json.js';
 import { VERDICT_FILE } from '../gate-verdict.js';
 import { PROVEN_FOLDER, provenAsked, provenRun, toolchainOf, treesOf } from '../proven.js';
 import type { Host } from '../proven.js';
-
-const HOST: Host = {
-    arch: 'arm64',
-    environment: {},
-    node: 'v24.0.0',
-    platform: 'darwin',
-    toolchain: '11.0.0 build-a',
-};
+import {
+    DAMAGED_PROOFS,
+    FAILED_CHECK,
+    folder,
+    gateStage,
+    HOST,
+    repository,
+    singleProof,
+    stage,
+} from './proven.fixtures.js';
 
 const PINNED_SECONDS = Date.parse('2001-01-01T00:00:00Z') / 1000;
 
 const ASKED = { args: [], cold: false, scope: '', stage: 'test', verdict: false } as const;
-
-function folder(): string {
-    const made = realpathSync(mkdtempSync(`${tmpdir()}/proven-`));
-    onTestFinished(() => {
-        rmSync(made, { force: true, recursive: true });
-    });
-
-    return made;
-}
-
-function repository(): string {
-    const root = folder();
-    execFileSync('git', ['init', '--quiet'], { cwd: root });
-    writeFileSync(join(root, '.gitignore'), 'node_modules/\n.artifacts/\n');
-    writeFileSync(join(root, 'package-lock.json'), '{"lockfileVersion":3}\n');
-    writeFileSync(join(root, 'index.ts'), 'export const a = 1;\n');
-    mkdirSync(join(root, 'node_modules'));
-    writeFileSync(join(root, 'node_modules/.package-lock.json'), '{}\n');
-    execFileSync('git', ['add', '.'], { cwd: root });
-
-    return root;
-}
-
-type Stage = { ran: number; run: () => Promise<number> };
-
-function stage(statuses: readonly number[] = [], effect: () => void = () => {}): Stage {
-    const made: Stage = {
-        ran: 0,
-        run: async () => {
-            effect();
-            const status = statuses[made.ran] ?? 0;
-            made.ran += 1;
-
-            return await Promise.resolve(status);
-        },
-    };
-
-    return made;
-}
 
 describe('proven', () => {
     test('provenRun — the same tree run twice runs once: the second is answered by the green the first left', async () => {
@@ -165,7 +126,7 @@ describe('proven', () => {
     );
 
     test('provenRun — a red is never kept: the next run of the same tree runs, and a green after it is kept', async () => {
-        // Given - a stage that fails once, then passes
+        // Given - a stage that fails twice, then passes
         const root = repository();
         const run = stage([1, 1]);
 
@@ -182,6 +143,45 @@ describe('proven', () => {
         expect(run.ran).toBe(3);
     });
 
+    test('provenRun — a failed cold run retires only its own proof', async () => {
+        // Given - the current tree passed twice with distinct arguments
+        const root = repository();
+        const first = { ...ASKED, args: ['unit', 'two words'] };
+        const other = { ...ASKED, args: ['unit two', 'words'] };
+        const run = stage([0, 0, 1, 1]);
+        await provenRun(root, first, run.run, HOST);
+        await provenRun(root, other, run.run, HOST);
+
+        // When - a cold retry fails, then both keys are asked again
+        const cold = await provenRun(root, { ...first, cold: true }, run.run, HOST);
+        const next = await provenRun(root, first, run.run, HOST);
+        const separate = await provenRun(root, other, run.run, HOST);
+
+        // Then - the same key runs again and the unrelated proof still answers
+        expect([cold, next, separate, run.ran]).toStrictEqual([1, 1, 0, 4]);
+    });
+
+    test.each(DAMAGED_PROOFS)(
+        'provenRun — a broken gate proof runs the stage again (%#)',
+        async (damage) => {
+            // Given - an earlier check left a proof which can no longer be replayed
+            const root = repository();
+            const asked = provenAsked('check', []);
+            const run = gateStage(root, [0, 1]);
+            await provenRun(root, asked, run.run, HOST);
+            const { file, saved } = singleProof(root);
+            expect(saved.where).toBe(`${hostname()} (${root})`);
+            writeFileSync(file, damage === null ? '{' : JSON.stringify({ ...saved, ...damage }));
+
+            // When - the stage is asked again
+            const result = provenRun(root, asked, run.run, HOST);
+
+            // Then - a damaged cache can neither supply a green result nor prevent a fresh run
+            await expect(result).resolves.toBe(1);
+            expect(run.ran).toBe(2);
+        },
+    );
+
     test('provenRun — a run that changes the tree it was asked on keeps no proof, and a cold one runs whatever was kept', async () => {
         // Given - a stage that rewrites a tracked file and passes, then a plain green one
         const root = repository();
@@ -192,11 +192,14 @@ describe('proven', () => {
 
         // When - the rewrite runs, then the plain stage twice, then cold
         await provenRun(root, ASKED, rewriting.run, HOST);
+        const directory = join(root, PROVEN_FOLDER);
+        const written = existsSync(directory) ? readdirSync(directory) : [];
         await provenRun(root, ASKED, run.run, HOST);
         await provenRun(root, ASKED, run.run, HOST);
         await provenRun(root, { ...ASKED, cold: true }, run.run, HOST);
 
         // Then - the rewrite proved nothing, the plain stage ran first and cold, and was answered between
+        expect(written).toStrictEqual([]);
         expect(run.ran).toBe(2);
     });
 
@@ -223,10 +226,7 @@ describe('proven', () => {
             stage: 'check',
             verdict: true,
         } as const;
-        const run = stage([], () => {
-            mkdirSync(join(root, '.artifacts/gate'), { recursive: true });
-            writeFileSync(join(root, VERDICT_FILE), '{"command":"check","passes":[],"status":0}\n');
-        });
+        const run = gateStage(root);
         await provenRun(root, asked, run.run, HOST);
         rmSync(join(root, VERDICT_FILE));
 
@@ -256,14 +256,15 @@ describe('proven', () => {
         vi.restoreAllMocks();
 
         // Then - each proof holds its run or none, and the hit printed the stage cached by that run
-        const runs = [runner, laptop].map((root) => {
-            const [name = ''] = readdirSync(join(root, PROVEN_FOLDER));
-
-            return parsedObject(readFileSync(join(root, PROVEN_FOLDER, name), 'utf8')).run;
-        });
+        const runs = [runner, laptop].map((root) => singleProof(root).saved.run);
         expect(runs).toStrictEqual(['4077', null]);
         expect(run.ran).toBe(2);
         expect(chunks[1]).toMatch(/^tests {9}✓ cached · \d{2}:\d{2} UTC · run 4077\n$/u);
+
+        const { file, saved } = singleProof(runner);
+        writeFileSync(file, JSON.stringify({ ...saved, verdict: FAILED_CHECK }));
+        await provenRun(runner, ASKED, run.run, host);
+        expect(run.ran).toBe(3);
     });
 
     test('provenRun — keeps the last eight proofs of a stage, the oldest removed first', async () => {

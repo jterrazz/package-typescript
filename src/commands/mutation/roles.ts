@@ -23,6 +23,9 @@ export const isGlue = (file: string, { globs }: GlueBar): boolean =>
 
 const PERCENT = 100;
 
+export const meetsBar = (detected: number, judged: number, bar: number): boolean =>
+    detected * PERCENT >= Math.round(bar * PERCENT) * judged;
+
 /** The run's survivors split by what their source is: domain's fail the run, glue's only when the share of glue mutants detected falls under the bar. */
 export function byRole(
     { detectedByFile, survivors }: Pick<Judged, 'detectedByFile' | 'survivors'>,
@@ -40,7 +43,7 @@ export function byRole(
             bar: glue.bar,
             ...(glue.capped === undefined ? {} : { capped: glue.capped }),
             detected,
-            holds: detected * PERCENT >= Math.round(glue.bar * PERCENT) * judged,
+            holds: meetsBar(detected, judged, glue.bar),
             judged,
             survivors: glued,
         },
