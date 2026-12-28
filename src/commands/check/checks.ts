@@ -11,7 +11,7 @@ import { secondsSince } from '../timing.js';
 import { configPass } from './passes/checker-passes.js';
 import type { Launched, Timed } from './passes/launched.js';
 import { timedLaunch, timedLaunches } from './passes/launched.js';
-import { CHECK_PASSES, CONTENT_PASSES } from './passes/passes.js';
+import { CHECK_PASSES, CHECK_SCOPE_SEPARATOR, CONTENT_PASSES } from './passes/passes.js';
 import type { Selected } from './passes/passes.js';
 import { presetRuns } from './passes/presets.js';
 import type { PresetRun } from './passes/presets.js';
@@ -216,8 +216,11 @@ export async function runChecks(
 
     const passes = CHECK_PASSES.filter((pass) => selected(pass));
 
-    // Stryker disable next-line StringLiteral: the passes are listed in one fixed order, so any separator keys each selection apart
-    return await provenRun(project, provenAsked('check', args, passes.join(',')), gated);
+    return await provenRun(
+        project,
+        provenAsked('check', args, passes.join(CHECK_SCOPE_SEPARATOR)),
+        gated,
+    );
 }
 
 async function checksRun(

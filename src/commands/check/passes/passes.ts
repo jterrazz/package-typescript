@@ -1,3 +1,5 @@
+export const CHECK_SCOPE_SEPARATOR = ',';
+
 export const CHECK_PASSES = [
     'config',
     'typescript',

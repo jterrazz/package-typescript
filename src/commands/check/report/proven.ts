@@ -18,12 +18,14 @@ import { fileURLToPath } from 'node:url';
 
 import { ARTIFACTS } from '../../../../lint/kit/project/build-plan.js';
 import { git } from '../../../../lint/kit/project/git.js';
-import { isJsonObject, parsedObject } from '../../../../lint/kit/project/json.js';
+import { parsedObject } from '../../../../lint/kit/project/json.js';
 import type { JsonObject } from '../../../../lint/kit/project/json.js';
 import { chromiumBuilds } from '../../doctor/browsers.js';
 import { badge, GREEN, print, RESET } from '../../terminal.js';
 import { ciCachedPrinted } from './ci-cached.js';
 import { headOf, VERDICT_FILE } from './gate-verdict.js';
+import { proofOf } from './proof.js';
+import type { Inputs, Proof, ProvenStage } from './proof.js';
 import { onGitHub } from './workflow-commands.js';
 
 /** Where a green verdict is kept, one file per stage and key, from the project's root. */
@@ -45,8 +47,6 @@ const KEPT_PER_STAGE = 8;
 const LOCKFILES = ['package-lock.json', 'bun.lock', 'pnpm-lock.yaml', 'yarn.lock'] as const;
 
 const INSTALLS = ['node_modules/.package-lock.json', 'node_modules/.modules.yaml'] as const;
-
-export type ProvenStage = 'check' | 'mutation' | 'test';
 
 /** What the machine running a stage brings to its verdict: the runtime, the toolchain build, the environment. */
 export type Host = {
@@ -76,18 +76,6 @@ export const provenAsked = (
     stage,
     verdict: stage !== 'test',
 });
-
-export type Inputs = Readonly<Record<string, string>>;
-
-type Proof = {
-    at: string;
-    inputs: Inputs;
-    key: string;
-    run: null | string;
-    stage: ProvenStage;
-    verdict: JsonObject | null;
-    where: string;
-};
 
 const hashOf = (bytes: Buffer | string): string => createHash('sha256').update(bytes).digest('hex');
 
@@ -180,7 +168,7 @@ export function inputsOf(project: string, asked: Asked, host: Host): Inputs | un
     }
 
     return {
-        args: asked.args.join(' '),
+        args: JSON.stringify(asked.args),
         browsers: browsersOf(project),
         environment: environmentOf(host.environment),
         install: fileHashOf(project, INSTALLS),
@@ -198,23 +186,6 @@ export const keyOf = (inputs: Inputs): string => hashOf(JSON.stringify(inputs));
 
 const proofFile = (project: string, stage: ProvenStage, key: string): string =>
     join(project, PROVEN_FOLDER, `${stage}-${key}.json`);
-
-function proofOf(project: string, stage: ProvenStage, inputs: Inputs): Proof | undefined {
-    const key = keyOf(inputs);
-    const file = proofFile(project, stage, key);
-    if (!existsSync(file)) {
-        return undefined;
-    }
-    const proof = parsedObject(readFileSync(file, 'utf8'));
-    const { at, where } = proof;
-    const same = JSON.stringify(proof.inputs) === JSON.stringify(inputs);
-    const run = typeof proof.run === 'string' ? proof.run : null;
-    const verdict = isJsonObject(proof.verdict) ? proof.verdict : null;
-
-    return same && typeof at === 'string' && typeof where === 'string'
-        ? { at, inputs, key, run, stage, verdict, where }
-        : undefined;
-}
 
 function verdictRead(project: string): JsonObject | null {
     const file = join(project, VERDICT_FILE);
@@ -270,22 +241,31 @@ export async function provenRun(
     host: Host = hostNow(),
 ): Promise<number> {
     const before = inputsOf(project, asked, host);
-    const proof = before === undefined || cold ? undefined : proofOf(project, asked.stage, before);
+    if (before === undefined) {
+        return await run();
+    }
+    const key = keyOf(before);
+    const proof = proofOf(
+        project,
+        proofFile(project, asked.stage, key),
+        { inputs: before, key, stage: asked.stage, args: asked.args },
+        cold,
+    );
     if (proof !== undefined) {
         replayed(project, proof, verdict, host);
 
         return 0;
     }
     const status = await run();
-    if (status !== 0 || before === undefined) {
+    if (status !== 0) {
         return status;
     }
     const after = inputsOf(project, asked, host);
-    if (after !== undefined && keyOf(after) === keyOf(before)) {
+    if (after !== undefined && keyOf(after) === key) {
         recorded(project, {
             at: new Date().toISOString(),
             inputs: before,
-            key: keyOf(before),
+            key,
             run: host.environment.GITHUB_RUN_ID ?? null,
             stage: asked.stage,
             verdict: verdict ? verdictRead(project) : null,
