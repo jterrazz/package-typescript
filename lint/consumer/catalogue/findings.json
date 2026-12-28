@@ -183,7 +183,7 @@
     {
         "family": "names",
         "id": "names/entry-follows-its-grammar",
-        "sentence": "The source a published subpath is built from is named index[.<subpath>][.browser].ts, and a bin's <command>.bin.ts."
+        "sentence": "The source a published subpath is built from is named `index[.<subpath>][.browser].ts`, and a bin's `<command>.bin.ts`."
     },
     {
         "family": "names",
