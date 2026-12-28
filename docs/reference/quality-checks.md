@@ -624,7 +624,7 @@ What a project calls its own parts, swept under the roots where a project keeps 
 | `names/no-language-construct-name` | A directory or file is named for its subject, never for a construct of the language.                                           |
 | `names/no-abbreviated-word`        | Every word of a name is spelled whole.                                                                                         |
 | `names/directory-in-kebab-case`    | A directory under a named root is written in kebab-case, a route segment in its framework's grammar.                           |
-| `names/entry-follows-its-grammar`  | The source a published subpath is built from is named index[.<subpath>][.browser].ts, and a bin's <command>.bin.ts.            |
+| `names/entry-follows-its-grammar`  | The source a published subpath is built from is named `index[.<subpath>][.browser].ts`, and a bin's `<command>.bin.ts`.        |
 | `names/bin-is-published`           | A module named <command>.bin is the entry of a bin the package publishes under that command, or that entry's test.             |
 | `names/command-is-an-entry`        | A command a cli declares in typescript.commands is a module of the unit named <command>.bin.ts, which no module imports.       |
 | `names/index-is-an-entry`          | A module named index is the entry of a subpath the package publishes or of a private import it declares, or that entry's test. |
