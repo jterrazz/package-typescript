@@ -80,11 +80,8 @@ export function linesStayInFunctions(
     return lines.every((line) => inFunction(line));
 }
 
-/**
- * Whether a change of a module reaches only what its functions do when they run: every line it removed and every line it added sits in a function, a type, a comment or a blank.
- * Such a change moves no test that ran none of the module's functions; any other (a constant, an import, a statement run as the module loads) moves every test that loaded it.
- */
-export function changesOnlyFunctions(
+// invariant: A module-level change invalidates every test that loaded the module. A function-only change can spare tests that never ran it.
+function changesOnlyFunctions(
     file: string,
     { after, before }: { after: string; before: string },
     { added, removed }: LinesChanged,

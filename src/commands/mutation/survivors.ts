@@ -129,8 +129,7 @@ export type Changed = ReadonlyMap<string, readonly (readonly [number, number])[]
 const lineOf = (mutant: ReportMutant): number =>
     Number(objectOf(objectOf(mutant.location).start).line);
 
-/** Whether the change reaches a mutant: a file it adds, or a line of the hunks it rewrote. */
-export function reaches(changed: Changed, file: string, line: number): boolean {
+function reaches(changed: Changed, file: string, line: number): boolean {
     const lines = changed.get(file);
 
     return lines === true || (lines?.some(([from, to]) => line >= from && line <= to) ?? false);

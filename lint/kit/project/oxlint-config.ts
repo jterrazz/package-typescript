@@ -3,7 +3,7 @@ import { matchesGlob } from 'node:path';
 import { toolOutput } from '../checker/tool-run.js';
 import { isJsonObject, objectOf, parsedObject, stringsOf } from './json.js';
 
-export type PrintedRules = Record<string, unknown>;
+type PrintedRules = Record<string, unknown>;
 
 export type PrintedOxlintConfig = {
     jsPlugins?: unknown[];

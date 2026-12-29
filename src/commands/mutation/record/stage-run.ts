@@ -33,8 +33,8 @@ export type DryRunScope =
           workers: number;
       };
 
-/** The ids of the carried compile errors the compiler still refuses on the tree as it stands, `undefined` where no checker opens on it: the compiler is the TypeScript driver's to run. */
-export type CompileErrorsAmong = (
+// invariant: The TypeScript driver owns compilation. An unavailable checker returns `undefined`.
+type CompileErrorsAmong = (
     project: string,
     mutants: readonly CarriedCompileError[],
 ) => Promise<ReadonlySet<string> | undefined>;

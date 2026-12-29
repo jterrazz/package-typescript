@@ -42,7 +42,7 @@ export type Scoped = {
 
 export type Audience = 'consumer' | 'self';
 
-export type Plugin = NonNullable<OxlintConfig['plugins']>[number];
+type Plugin = NonNullable<OxlintConfig['plugins']>[number];
 
 export type FragmentDefinition = {
     audience: Audience;

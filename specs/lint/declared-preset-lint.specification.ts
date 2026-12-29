@@ -26,7 +26,7 @@ const testing = definePreset({
     package: '@acme/testing',
 });
 
-export const { cleanup, lint } = await specification.lint({
+const { cleanup, lint } = await specification.lint({
     presets: [testing],
     settings: {
         typescript: {
@@ -42,5 +42,7 @@ export const { cleanup, lint } = await specification.lint({
         },
     },
 });
+
+export { lint };
 
 afterAll(cleanup);

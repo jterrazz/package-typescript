@@ -2,7 +2,7 @@ import { isJsonObject } from './json.js';
 import { listed, PLATFORMS } from './project-kind.js';
 import type { Platform } from './project-kind.js';
 
-export type FolderPlatform = { folder: string; platform: Platform };
+type FolderPlatform = { folder: string; platform: Platform };
 
 export type FolderPlatforms = { folders: FolderPlatform[]; problem: null | string };
 

@@ -1,7 +1,7 @@
 import { specification } from '@jterrazz/test';
 import { afterAll } from 'vitest';
 
-export const { cleanup, lint } = await specification.lint({
+const { cleanup, lint } = await specification.lint({
     config: {
         categories: { correctness: 'off' },
         rules: {
@@ -11,5 +11,7 @@ export const { cleanup, lint } = await specification.lint({
     },
     plugins: ['../../dist/plugin.js'],
 });
+
+export { lint };
 
 afterAll(cleanup);

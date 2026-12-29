@@ -10,8 +10,8 @@ import { annotationOf, groupOf, workspacePathOf } from './workflow-commands.js';
 /** A pass as CI lists it: its short name, its result, and its seconds or the proof it was answered from. */
 export type CiRow = { findings: readonly CiFinding[]; name: string; status: number; time: string };
 
-/** How many findings the step summary lists before it counts the rest. */
-export const SUMMARY_CAP = 20;
+// value: Keep the step summary short and count any remaining findings.
+const SUMMARY_CAP = 20;
 
 const NAME_WIDTH = 14;
 
@@ -31,8 +31,7 @@ export const passNameOf = (label: string): string =>
 const plural = (count: number, word: string): string =>
     `${String(count)} ${word}${count === 1 ? '' : word.endsWith('s') ? 'es' : 's'}`;
 
-/** A pass's result: `✓`, or `✗` and how many findings it failed on. */
-export const resultOf = ({ findings, status }: Pick<CiRow, 'findings' | 'status'>): string =>
+const resultOf = ({ findings, status }: Pick<CiRow, 'findings' | 'status'>): string =>
     status === 0 ? '✓' : `✗ ${plural(findings.length, 'error')}`;
 
 /** One aligned line per pass: `config        ✗ 1 error · 0.2s`, `types         ✓ 3.1s`. */
@@ -60,8 +59,8 @@ export function errorBlockOf(finding: CiFinding, place: Place): string {
     return `${lines.join('\n')}\n`;
 }
 
-/** The annotation a finding owes, its path read from the workspace. */
-export const ciAnnotationOf = (finding: CiFinding, place: Place): string =>
+// outside: GitHub resolves annotation paths from the workspace root.
+const ciAnnotationOf = (finding: CiFinding, place: Place): string =>
     annotationOf({
         column: finding.column,
         line: finding.line,

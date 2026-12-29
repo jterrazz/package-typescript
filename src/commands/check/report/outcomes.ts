@@ -12,11 +12,11 @@ import { ARTIFACTS } from '../../../../lint/kit/project/build-plan.js';
 import { objectOf } from '../../../../lint/kit/project/json.js';
 import type { GateVerdict } from './gate-verdict.js';
 
-/** Where every gate appends what each of its passes and test files ended on, from the project's root. */
-export const OUTCOMES_FILE = `${ARTIFACTS}/check/outcomes.jsonl`;
+// invariant: All passes and test files append outcomes relative to the project root.
+const OUTCOMES_FILE = `${ARTIFACTS}/check/outcomes.jsonl`;
 
-/** How long an outcome is kept: long enough to name a test file or a pass that never failed across a month of gates. */
-export const KEPT_DAYS = 30;
+// value: Keep enough history to identify a month of green runs.
+const KEPT_DAYS = 30;
 
 const DAY_MS = 86_400_000;
 
