@@ -1,9 +1,5 @@
-import { join } from 'node:path';
-
-import { DIST, MUTATION_OUTPUT } from '../../../lint/kit/project/build-plan.js';
+import { MUTATION_OUTPUT } from '../../../lint/kit/project/build-plan.js';
 import { TEST_KEY_JOIN } from '../../../lint/kit/project/mutation-report.js';
-import { SANDBOX_DEPTH } from './beside.js';
-import type { Beside } from './beside.js';
 import { dryRunWorkersPluginSource } from './dry-run-workers.js';
 import { IN_PROCESS_VARIABLE, OBSERVED_TESTS_VARIABLE } from './mutant-setup.js';
 import { KILLERS_VARIABLE, RECENT_KILLERS_VARIABLE } from './previous-killers.js';
@@ -176,47 +172,6 @@ const ownWorker = {
     name: 'stryker-own-worker',
 };
 `;
-
-// invariant: the sandbox lies four folders below its member (`.artifacts/stryker/tmp/sandbox-*`), so a spec that climbs `levels` folders out of a member lands `levels` folders above the copy; the repository's top-level entries are linked there, for the climbs that land inside `.artifacts/`.
-const besideScript = ({ levels, names, root }: Beside): string =>
-    `import { existsSync as present, symlinkSync } from 'node:fs';
-import { join, resolve } from 'node:path';
-
-const beside = resolve(process.cwd(), ${JSON.stringify('../'.repeat(levels))});
-for (const name of ${JSON.stringify(names)}) {
-    if (!present(join(beside, name))) {
-        symlinkSync(join(${JSON.stringify(root)}, name), join(beside, name));
-    }
-}
-`;
-
-// outside: the checks a test runs read the git tree, and the sandbox lies in the ignored .artifacts/, where git sees none.
-// outside: a framework build finds its workspace root under the nearest git repository (Next.js ignores a pnpm-workspace.yaml above it and cannot resolve `next` hoisted there), so the build runs with the sandbox's repository moved beside it, under the real one, as the build in the checkout does.
-// invariant: the build the suite runs against holds the declarations of the project's own build: a mutant changes what the code does, never the types it declares, and a declaration emitted from instrumented code infers wider types than the code states.
-export const sandboxScriptSource = (build: boolean, project: string, beside?: Beside): string =>
-    `import { execFileSync } from 'node:child_process';
-${build ? "import { cpSync, existsSync, renameSync, statSync } from 'node:fs';\n" : ''}
-execFileSync('git', ['init', '--quiet']);
-execFileSync('git', ['add', '--all']);
-${
-    build
-        ? `const repository = \`\${process.cwd()}.git\`;
-renameSync('.git', repository);
-try {
-    execFileSync('npm', ['run', 'build'], { stdio: 'inherit' });
-} finally {
-    renameSync(repository, '.git');
-}
-const declarations = ${JSON.stringify(join(project, DIST))};
-if (existsSync(declarations)) {
-    cpSync(declarations, ${JSON.stringify(DIST)}, {
-        filter: (path) => statSync(path).isDirectory() || /\\.d\\.[cm]?ts(?:\\.map)?$/u.test(path),
-        recursive: true,
-    });
-}
-`
-        : ''
-}${beside !== undefined && beside.levels > 0 && beside.levels < SANDBOX_DEPTH ? `\n${besideScript(beside)}` : ''}`;
 
 /** What a stage's Vitest config runs: the suite, its dry run on the stage's test runners, or the module tests alone. */
 export type VitestStage = { dryRunWorkers: number; suite: true } | { suite: false };

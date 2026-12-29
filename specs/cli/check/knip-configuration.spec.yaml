@@ -1,5 +1,5 @@
-description: auto-ignores plugin, scoped addon and DefinitelyTyped devDependencies of a declared package
-fixture: ./__fixtures__/knip/plugin-deps/
+description: a runtime config import reads YAML through the parser installed by that member
+fixture: ./__fixtures__/knip/configuration/
 env: TYPESCRIPT_CHECK_PASSES=knip
 runs:
     - command: check

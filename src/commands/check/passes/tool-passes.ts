@@ -13,11 +13,7 @@ import { isFileOnDisk } from '../../../../lint/kit/project/fs-cache.js';
 import { astroChecked, astroEntrypointsOf } from '../../../drivers/astro/astro.js';
 import { knip } from '../../../drivers/knip/knip.js';
 import type { KnipProject, KnipUnit } from '../../../drivers/knip/knip.js';
-import {
-    knipSettingsOf,
-    withGoToolchain,
-    withLoadedPackages,
-} from '../../../drivers/knip/settings.js';
+import { knipSettingsOf, withProjectTools } from '../../../drivers/knip/settings.js';
 import { fixedUnder } from '../../../drivers/oxlint/oxlint.js';
 import type { FixScope } from '../../../drivers/oxlint/unsafe-fixers.js';
 import { typeChecked } from '../../../drivers/tsc/tsc.js';
@@ -30,6 +26,7 @@ import {
 } from './generated-types.js';
 import type { Launched } from './launched.js';
 import { fixReportCarried, lintOutcome } from './lint-outcome.js';
+import { withLoadedPackages } from './loaded-packages.js';
 import { oxfmt, oxlint } from './runners.js';
 import type { Check } from './setup.js';
 
@@ -171,7 +168,10 @@ export function formatCheck(check: Check): Launched | undefined {
 }
 
 // invariant: a unit hands knip its build's entries, the paths its presets load by name, and its settings'.
-async function knipUnit(unit: string): Promise<KnipUnit> {
+async function knipUnit(
+    unit: string,
+    { workspaceRoot }: { workspaceRoot: boolean },
+): Promise<KnipUnit> {
     const { resolved } = await readSettings(unit);
     const { declaration } = resolved;
     const steps = buildPlanOf(unit, { declaration, settings: conventionsOf(unit).settings });
@@ -184,9 +184,6 @@ async function knipUnit(unit: string): Promise<KnipUnit> {
         }
     }
 
-    // Stryker disable next-line ArrayDeclaration: a stand-in package name is one no manifest holds, which knip reads as an ignored dependency nothing declares
-    const packages = resolved.presets.flatMap(({ loadedPackages }) => loadedPackages?.(unit) ?? []);
-
     return {
         entries: [
             ...steps.flatMap(({ entry }) => Object.values(entry)),
@@ -194,17 +191,19 @@ async function knipUnit(unit: string): Promise<KnipUnit> {
             ...astroEntrypointsOf(unit),
         ],
         settings: withLoadedPackages(
-            withGoToolchain(unit, knipSettingsOf(resolved.sections.typescript)),
-            packages,
+            withProjectTools(unit, knipSettingsOf(resolved.sections.typescript)),
+            { platform: declaration?.platform, presets: resolved.presets, unit, workspaceRoot },
         ),
     };
 }
 
 // hazard: a flat config would apply each member's own entries and ignores to the root alone.
 async function knipProject(check: Check): Promise<KnipProject> {
-    const root = await knipUnit('.');
+    const root = await knipUnit('.', { workspaceRoot: check.members.length > 0 });
     const units = await Promise.all(
-        check.members.map(async (member) => [member, await knipUnit(member)] as const),
+        check.members.map(
+            async (member) => [member, await knipUnit(member, { workspaceRoot: false })] as const,
+        ),
     );
 
     return { ...root, members: Object.fromEntries(units) };

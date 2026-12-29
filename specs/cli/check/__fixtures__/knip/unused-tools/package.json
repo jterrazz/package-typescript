@@ -1,0 +1,21 @@
+{
+    "name": "fixture-unused-tools",
+    "version": "1.0.0",
+    "type": "module",
+    "dependencies": {
+        "dummy": "1",
+        "@dummy/unrelated": "1",
+        "unused-app": "1",
+        "unused-script": "1",
+        "@stryker-mutator/vitest-runner": "1"
+    },
+    "devDependencies": {
+        "@astrojs/check": "1",
+        "appium-xcuitest-driver": "1",
+        "@jterrazz/test": "1",
+        "@jterrazz/typescript": "1",
+        "eslint-plugin-never-loaded": "1",
+        "dummy-plugin-never-loaded": "1",
+        "unused-dev": "1"
+    }
+}

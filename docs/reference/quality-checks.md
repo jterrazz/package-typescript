@@ -920,7 +920,7 @@ A Go file's `//` runs and `/* */` blocks are read with Go's shapes. The comment 
 
 No file the project would commit carries a live-looking credential. Two scanners answer that one question, over the same files: every one git does not ignore, the ground a test stands on left out, as for every tree gate, and a root declared verbatim included, since a credential is one wherever it is quoted. Where `gitleaks` is on PATH it runs as `gitleaks dir . --no-banner --redact` over a copy of exactly those files, so a finding names the file and never reprints the secret; where it is not, ten patterns over their text answer well enough to stop the leak that actually happens, a token pasted into a note and committed with it.
 
-Which scanner runs is decided inside the gate rather than by the command, because the gate applies either way. The command decides whether a pass applies; this one always does, and what changes is only who answers.
+The pass always runs. Only a missing `gitleaks` command selects the built-in scanner. If the executable lacks permission, a file cannot be staged or the scanner fails, the check fails. The temporary copy is removed after each scan.
 
 <!-- GENERATED:findings secrets -->
 
@@ -1062,6 +1062,8 @@ Five shapes breed mutants no test can kill, because the mutant behaves as the or
 - **A fixture whose first or only value is the default.** A list of translations whose first is English hides every mutant of the default English: build fixtures whose first value is not the fallback.
 
 `--mutate <file>` applies the default run's policy to the file it names: a static mutant (a module-level table, a pattern, a message) a module test detects is detected, and one only loading the module ran is left to the suite, so the report of a file named alone is the report the file has in the default run.
+
+Stryker links the project's `node_modules` into the sandbox after the build. When Astro creates that directory for its `.astro` and `.vite-temp` caches alone, the build step moves the caches under the sandbox's `.artifacts/` to leave room for the link. Existing directories, links and dependencies installed by the build stay in place.
 
 A workspace member's specs run in the sandbox beside the roots the repository declares (`typescript.roots`), laid next to the member's copy: a spec that climbs a fixed number of folders to read a file of the repository root finds it where it climbs to. A member below the repository root gets the root's top-level entries linked into its own `.artifacts/` for those specs; the run removes them when it ends, and the next run removes those a killed run left. They loop back on themselves, and the Names pass never meets one: it hands ls-lint the paths git tracks, laid out as empty files, not the disk.
 

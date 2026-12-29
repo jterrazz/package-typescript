@@ -1,5 +1,4 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { delimiter, join } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
@@ -21,7 +20,8 @@ import { killersLaid, PREVIOUS_KILLERS } from './previous-killers.js';
 import { PROGRESS_REPORTER } from './progress-reporter.js';
 import { linesIn, observedIn, recordFoldersMade, recordFoldersRemoved } from './record-folders.js';
 import type { ObservedTest } from './record-folders.js';
-import { sandboxScriptSource, vitestConfigSource } from './sources.js';
+import { sandboxScriptSource } from './sandbox-script.js';
+import { vitestConfigSource } from './sources.js';
 
 const oneGlob = (globs: readonly string[]): string =>
     globs.length === 1 ? String(globs) : `{${globs.join(',')}}`;
@@ -57,7 +57,7 @@ const reportersOf = ({ html, terminal }: { html: boolean; terminal: boolean }): 
 export const IGNORERS_FILE = `${MUTATION_OUTPUT}/ignorers.mjs`;
 
 const PLUGINS = [
-    createRequire(import.meta.url).resolve('@stryker-mutator/vitest-runner'),
+    fileURLToPath(import.meta.resolve('@stryker-mutator/vitest-runner')),
     fileURLToPath(import.meta.resolve('#mutant-checker')),
     `./${REPORTER_FILE}`,
     `./${PREVIOUS_KILLERS.file}`,

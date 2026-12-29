@@ -105,9 +105,10 @@ describe('studio-config', () => {
         ]);
     });
 
-    test('readConfig — a warning the settings file raises reaches the process, but Node’s typeless-package one, and the process keeps its own emitter', async () => {
-        // Given - a settings file raising a typeless-package warning both ways Node spells it, then others: with a code, with none, with a type, with nothing
+    test('readConfig — an untyped manifest loads the settings once and preserves every explicit warning', async () => {
+        // Given - settings that raise warnings with and without a code, including Node's own code
         const unit = unitWith({
+            'package.json': MANIFEST,
             'studio.config.ts': [
                 "process.emitWarning('typeless', 'MODULE_TYPELESS_PACKAGE_JSON');",
                 "process.emitWarning('typeless', { code: 'MODULE_TYPELESS_PACKAGE_JSON' });",
@@ -132,9 +133,9 @@ describe('studio-config', () => {
         // When - it is read
         await readConfig(unit, BASE);
 
-        // Then - only the other warning reached the emitter, which is the process's again
+        // Then - every warning is delivered, without an extra one for reparsing the settings
         expect([warned, process.emitWarning === emitter]).toStrictEqual([
-            ['kept', 'plain', 'typed', 'nulled'],
+            ['typeless', 'typeless', 'kept', 'plain', 'typed', 'nulled'],
             true,
         ]);
     });

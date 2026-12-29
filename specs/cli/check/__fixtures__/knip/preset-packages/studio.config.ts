@@ -1,5 +1,7 @@
+import { readdirSync } from 'node:fs';
+
 const browsers = {
-  loadedPackages: () => ["playwright"],
+  loadedPackages: (root: string) => readdirSync(root).includes('index.ts') ? ['playwright'] : [],
   name: "browsers",
   package: "@acme/browsers",
   settings: {},

@@ -1,7 +1,9 @@
 import { join } from 'node:path';
 
 import { isFileOnDisk } from '../../../lint/kit/project/fs-cache.js';
-import { objectOf } from '../../../lint/kit/project/json.js';
+import { objectOf, stringRecordOf } from '../../../lint/kit/project/json.js';
+import { declaredDependencies, readManifest } from '../../../lint/kit/project/manifest.js';
+import { isExecutable } from '../../../lint/kit/project/package-root.js';
 
 export type KnipSettings = {
     entry: readonly string[];
@@ -27,20 +29,23 @@ export function knipSettingsOf(section: unknown): KnipSettings {
     };
 }
 
-/** The packages the presets load by name for a unit, ignored as unused beside the ones its settings name. */
-export function withLoadedPackages(
-    settings: KnipSettings,
-    packages: readonly string[],
-): KnipSettings {
-    return {
-        ...settings,
-        ignoreDependencies: [...new Set([...settings.ignoreDependencies, ...packages])],
-    };
-}
+// outside: Knip applies each binary named at the root to all of its members. An unused shim or a go.mod alone cannot account for another package's command.
+/** Recognise tools named in this unit's scripts and supplied by its module or installed shims. */
+export function withProjectTools(unit: string, settings: KnipSettings): KnipSettings {
+    const binaries = new Set(settings.ignoreBinaries);
+    const scripts = Object.values(stringRecordOf(readManifest(unit)?.scripts));
+    const words = new Set(scripts.flatMap((script) => script.split(/[\s;&|]/u)));
+    if (words.has('go') && isFileOnDisk(join(unit, 'go.mod'))) {
+        binaries.add('go');
+    }
+    if (declaredDependencies(unit).has('@jterrazz/typescript')) {
+        for (const name of ['oxfmt', 'oxlint']) {
+            const path = join(unit, 'node_modules/.bin', name);
+            if (words.has(name) && isFileOnDisk(path) && isExecutable(path)) {
+                binaries.add(name);
+            }
+        }
+    }
 
-/** A unit holding a `go.mod` shells out to `go`, which no manifest lists: knip reads the binary as unlisted unless told. */
-export function withGoToolchain(unit: string, settings: KnipSettings): KnipSettings {
-    return isFileOnDisk(join(unit, 'go.mod'))
-        ? { ...settings, ignoreBinaries: [...new Set([...settings.ignoreBinaries, 'go'])] }
-        : settings;
+    return { ...settings, ignoreBinaries: [...binaries] };
 }

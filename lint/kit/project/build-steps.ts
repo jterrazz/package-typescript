@@ -20,7 +20,7 @@ export type BuildStep = {
     outDir: string;
     outputOptions: { banner?: string; chunkFileNames: string; exports?: 'named' };
     platform: 'browser' | 'node';
-    sourcemap: true;
+    sourcemap: 'hidden' | true;
 };
 
 export const manifestAt = (root: string): JsonObject => {

@@ -1,0 +1,18 @@
+description: a member accounts for its own checker and engine without inheriting the root parser
+fixture: ./__fixtures__/knip/yaml-loader/
+env: TYPESCRIPT_CHECK_PASSES=knip
+runs:
+    - command: check
+      exit: 1
+      stdout: |4
+           START  Running quality checks
+
+           RUN  Knip (unused code)
+
+          Unused dependencies (1)
+          yaml  apps/other/package.json:6:10
+          ✗ Failed with exit code 1 ({{duration}})
+
+           END  Finalizing quality checks
+
+          ✗ Some checks failed, first Knip (unused code): Unused dependencies (1)

@@ -50,7 +50,8 @@ studio.config.ts
 
 - **The tools are fast and known.** [tsrs](https://github.com/oxc-project/tsrs)
   checks types, [Oxlint and Oxfmt](https://oxc.rs) lint and format,
-  [Knip](https://knip.dev) finds unused code, and
+  [Knip](https://knip.dev) checks unused code and dependencies, including
+  [plugins and workspace settings](docs/reference/lint-presets.md#unused-code-knip), and
   [tsdown](https://tsdown.dev) builds.
 - **Every lint rule is decided.** It is an error, or it is off for a recorded
   reason. Nothing is a warning, because nobody reads the hundredth one.

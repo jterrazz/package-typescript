@@ -87,7 +87,9 @@ export function secretsPass(check: Check): Launched | undefined {
     return { log, status: checker('secrets', ['.'], { path: log }) };
 }
 
-export function namesPass(check: Check): Launched | undefined {
+export function namesPass(
+    check: Pick<Check, 'fix' | 'logs' | 'selected' | 'tools'>,
+): Launched | undefined {
     if (!check.selected('names')) {
         return undefined;
     }
@@ -96,12 +98,7 @@ export function namesPass(check: Check): Launched | undefined {
 
     return {
         log,
-        status: checker(
-            'names',
-            ['.', '--ls-lint', check.tools.lsLint, ...mode],
-            { path: log },
-            { typeless: true },
-        ),
+        status: checker('names', ['.', '--ls-lint', check.tools.lsLint, ...mode], { path: log }),
     };
 }
 

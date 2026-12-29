@@ -106,6 +106,8 @@ There is one difficulty: on a fresh clone, the builder does not exist yet. So `n
 
 The plan reads `studio.config.ts`, which imports this package by its own name: `@jterrazz/typescript/config` itself, and `@jterrazz/typescript/rules` through `@jterrazz/test/config`. No build of either exists yet, so `src/commands/build/own-sources.ts` first resolves that name to the sources, and a source's `.js` import to the `.ts` beside it. An old `dist/` is therefore never read. `specs/cli/build/fresh-clone.spec.ts` proves it on a copy of the tree that holds no build at all.
 
+The package's own build writes source maps beside the JavaScript and type declarations for local coverage. Its npm archive excludes the maps, so the build emits no links to them. Applications built with the CLI still link to their source maps.
+
 A build comes before every other gesture: `make lint` and `make test` run the built command.
 
 ## Two TypeScript compilers, on purpose

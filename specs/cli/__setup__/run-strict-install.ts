@@ -105,7 +105,7 @@ function strictly(): number {
         }
         process.stdout.write(`unreachable from the consumer root: ${tool}\n`);
     }
-    if (runHere(join(store, '.bin/oxlint'), ['--silent', 'src']) !== 0) {
+    if (runHere(join(store, '.bin/oxlint'), ['--deny-warnings', 'src']) !== 0) {
         return 1;
     }
     process.stdout.write('loaded: oxlint.config.ts\n');

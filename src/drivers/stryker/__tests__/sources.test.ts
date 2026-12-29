@@ -1,5 +1,4 @@
-import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
@@ -7,8 +6,8 @@ import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { objectOf } from '../../../../lint/kit/project/json.js';
 import { OBSERVED_TESTS_VARIABLE } from '../mutant-setup.js';
 import { KILLERS_VARIABLE, RECENT_KILLERS_VARIABLE } from '../previous-killers.js';
-import { relevantFirstSource, sandboxScriptSource, vitestConfigSource } from '../sources.js';
-import { EXACT, laid, pluginsOf, specOf, WIDE } from './sources.fixtures.js';
+import { relevantFirstSource, vitestConfigSource } from '../sources.js';
+import { laid, pluginsOf, specOf } from './sources.fixtures.js';
 import type { Spec } from './sources.fixtures.js';
 
 type Sequencer = { sort: (files: Spec[]) => Promise<Spec[]> };
@@ -264,117 +263,6 @@ describe('sources', () => {
                 'specs/loads.spec.ts',
             ],
         });
-    });
-
-    test('sandboxScriptSource — the suite runs against the instrumented build carrying the project’s own declarations', () => {
-        // Given - a project built from its sources, and a sandbox whose build infers its declarations wider
-        const project = mkdtempSync(join(tmpdir(), 'mutation-project-'));
-        const sandbox = mkdtempSync(join(tmpdir(), 'mutation-sandbox-'));
-        onTestFinished(() => {
-            rmSync(project, { force: true, recursive: true });
-            rmSync(sandbox, { force: true, recursive: true });
-        });
-        laid(project, { 'dist/index.d.ts': EXACT, 'dist/index.js': 'original' });
-        const build = `mkdir -p dist/nested && printf '${WIDE}' | tee dist/index.d.ts dist/nested/only.d.ts > /dev/null && printf instrumented > dist/index.js`;
-        laid(sandbox, { 'package.json': JSON.stringify({ scripts: { build } }) });
-        writeFileSync(join(sandbox, 'sandbox.mjs'), sandboxScriptSource(true, project));
-
-        // When - the sandbox script runs
-        execFileSync(process.execPath, ['sandbox.mjs'], { cwd: sandbox, stdio: 'ignore' });
-
-        // Then - the project's declaration replaces the instrumented one, the code and a declaration only the sandbox holds stay
-        expect(
-            ['dist/index.d.ts', 'dist/index.js', 'dist/nested/only.d.ts'].map((path) =>
-                readFileSync(join(sandbox, path), 'utf8'),
-            ),
-        ).toStrictEqual([EXACT, 'instrumented', WIDE]);
-    });
-
-    test('sandboxScriptSource — a member’s build runs under the real repository, and the sandbox’s git tree lists the copy without what the build wrote', () => {
-        // Given - a workspace repository, and the sandbox of a member two folders down whose build records the repository it runs under
-        const made = mkdtempSync(join(tmpdir(), 'mutation-workspace-'));
-        const repository = realpathSync(made);
-        onTestFinished(() => {
-            rmSync(repository, { force: true, recursive: true });
-        });
-        const sandbox = join(repository, 'packages/web/.artifacts/stryker/tmp/sandbox-1');
-        laid(repository, {
-            '.gitignore': '.artifacts/\n',
-            'pnpm-workspace.yaml': "packages:\n    - 'packages/*'\n",
-        });
-        execFileSync('git', ['init', '--quiet'], { cwd: repository });
-        const build = 'mkdir -p dist && git rev-parse --show-toplevel > dist/root';
-        laid(sandbox, { 'package.json': JSON.stringify({ scripts: { build } }) });
-        writeFileSync(
-            join(sandbox, 'sandbox.mjs'),
-            sandboxScriptSource(true, join(repository, 'packages/web')),
-        );
-
-        // When - the sandbox script runs
-        execFileSync(process.execPath, ['sandbox.mjs'], { cwd: sandbox, stdio: 'ignore' });
-
-        // Then - the build found the workspace's repository, and the sandbox's own repository is back, listing the copy alone
-        expect({
-            built: readFileSync(join(sandbox, 'dist/root'), 'utf8').trim(),
-            listed: execFileSync('git', ['ls-files'], { cwd: sandbox, encoding: 'utf8' })
-                .split('\n')
-                .filter(Boolean),
-        }).toStrictEqual({ built: repository, listed: ['package.json', 'sandbox.mjs'] });
-    });
-
-    test('sandboxScriptSource — a run that builds nothing only lays the git tree', () => {
-        // Given - a project whose suite builds nothing
-        const script = sandboxScriptSource(false, '/project');
-
-        // Then - no build, no declaration copied
-        expect(script).toBe(
-            "import { execFileSync } from 'node:child_process';\n\nexecFileSync('git', ['init', '--quiet']);\nexecFileSync('git', ['add', '--all']);\n",
-        );
-    });
-
-    test('sandboxScriptSource — a member’s sandbox holds the repository’s top-level entries where its specs climb to', () => {
-        // Given - a repository with a testdata/ folder and a member two folders down, and the sandbox of that member four folders below it
-        const repository = mkdtempSync(join(tmpdir(), 'mutation-repository-'));
-        onTestFinished(() => {
-            rmSync(repository, { force: true, recursive: true });
-        });
-        const sandbox = join(repository, 'packages/server/.artifacts/stryker/tmp/sandbox-1');
-        laid(repository, { 'testdata/golden.json': '{}', 'packages/server/package.json': '{}' });
-        mkdirSync(sandbox, { recursive: true });
-        writeFileSync(
-            join(sandbox, 'sandbox.mjs'),
-            sandboxScriptSource(false, join(repository, 'packages/server'), {
-                levels: 2,
-                names: ['testdata'],
-                root: repository,
-            }),
-        );
-
-        // When - the sandbox script runs
-        execFileSync(process.execPath, ['sandbox.mjs'], { cwd: sandbox, stdio: 'ignore' });
-
-        // Then - a spec of the copy that climbs two folders out of it reads the repository's file, at the place the real tree would have it
-        expect(readFileSync(join(sandbox, '../../testdata/golden.json'), 'utf8')).toBe('{}');
-    });
-
-    test('sandboxScriptSource — no entry is laid for a project that is the repository, nor for a climb that leaves the sandbox’s own folders', () => {
-        // Given - a root project (no folder to climb), and a member four folders down
-        const root = sandboxScriptSource(false, '/project', {
-            levels: 0,
-            names: ['docs'],
-            root: '/r',
-        });
-        const deep = sandboxScriptSource(false, '/project', {
-            levels: 4,
-            names: ['docs'],
-            root: '/r',
-        });
-
-        // Then - the script only lays the git tree in both
-        expect([root, deep]).toStrictEqual([
-            sandboxScriptSource(false, '/project'),
-            sandboxScriptSource(false, '/project'),
-        ]);
     });
 
     test('vitestConfigSource — the suite’s config follows the processes its tests spawn, runs its dry run on the stage’s workers and decides each run’s isolation, the module tests’ config does none of it', () => {

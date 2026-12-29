@@ -1,0 +1,9 @@
+{
+    "name": "fixture-linked-tools",
+    "version": "1.0.0",
+    "type": "module",
+    "devDependencies": {
+        "oxlint": "1",
+        "vitest": "5"
+    }
+}
