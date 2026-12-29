@@ -8,7 +8,7 @@ import { checker } from '../../drivers/checker/checker.js';
 import { withGateLock } from '../gate-lock/lock.js';
 import { badge, print } from '../terminal.js';
 import { secondsSince } from '../timing.js';
-import { configPass } from './passes/checker-passes.js';
+import { configPass, publishPasses } from './passes/checker-passes.js';
 import type { Launched, Timed } from './passes/launched.js';
 import { timedLaunch, timedLaunches } from './passes/launched.js';
 import { CHECK_PASSES, CHECK_SCOPE_SEPARATOR, CONTENT_PASSES } from './passes/passes.js';
@@ -136,9 +136,10 @@ async function reported(
             ].map(async (launched) => await settled(launched)),
         );
     const contributed = await presetVerdicts(run, presets);
-    const publish = await publishVerdict(run, passes.publish);
     // Stryker disable next-line StringLiteral: the name only keeps the joined log apart from the others in the run's scratch folder, which no reader outside the run opens
     const architecture = await unitsVerdict(run, 'architecture', passes.architecture);
+    // hazard: attw --pack can run npm's prepare script and replace dist while other checks still read it.
+    const publish = await publishVerdict(run, timedLaunches(publishPasses(run)));
     const { fix, selected } = run;
 
     return [
