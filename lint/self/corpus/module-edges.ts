@@ -5,7 +5,7 @@ import { syntaxWalk } from '../../kit/testing/syntax-walk.js';
 
 export type Edge = { names: readonly string[]; specifier: string; target: string; value: boolean };
 
-export type Imported = Pick<Edge, 'names' | 'value'>;
+type Imported = Pick<Edge, 'names' | 'value'>;
 
 function importOf(node: ts.ImportDeclaration): Imported {
     const clause = node.importClause;

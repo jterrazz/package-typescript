@@ -31,8 +31,8 @@ import { onGitHub } from './workflow-commands.js';
 /** Where a green verdict is kept, one file per stage and key, from the project's root. */
 export const PROVEN_FOLDER = `${ARTIFACTS}/proven`;
 
-/** The variables whose value changes what a stage decides, each read into its key; a variable outside the list is the residual risk ADR-033 names. */
-export const PROVEN_ENVIRONMENT = [
+// hazard: A variable outside this list can affect a cached verdict without changing its key. See ADR-033.
+const PROVEN_ENVIRONMENT = [
     'CI',
     'GITHUB_ACTIONS',
     'NODE_ENV',
@@ -136,7 +136,7 @@ export function toolchainOf(dist: string): string {
 
 const runningDist = (): string => dirname(fileURLToPath(import.meta.resolve('#command')));
 
-export const hostNow = (): Host => ({
+const hostNow = (): Host => ({
     arch: process.arch,
     environment: process.env,
     node: process.version,
@@ -160,8 +160,8 @@ function browsersOf(project: string): string {
 const environmentOf = (environment: Host['environment']): string =>
     JSON.stringify(Object.fromEntries(PROVEN_ENVIRONMENT.map((name) => [name, environment[name]])));
 
-/** Everything a stage's verdict is keyed on, or `undefined` where the tree cannot be named, so nothing is proven there. */
-export function inputsOf(project: string, asked: Asked, host: Host): Inputs | undefined {
+// invariant: An unidentified tree cannot prove a previous verdict.
+function inputsOf(project: string, asked: Asked, host: Host): Inputs | undefined {
     const trees = treesOf(project);
     if (trees === undefined) {
         return undefined;
@@ -182,7 +182,7 @@ export function inputsOf(project: string, asked: Asked, host: Host): Inputs | un
     };
 }
 
-export const keyOf = (inputs: Inputs): string => hashOf(JSON.stringify(inputs));
+const keyOf = (inputs: Inputs): string => hashOf(JSON.stringify(inputs));
 
 const proofFile = (project: string, stage: ProvenStage, key: string): string =>
     join(project, PROVEN_FOLDER, `${stage}-${key}.json`);

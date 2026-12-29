@@ -1,7 +1,5 @@
 /** The knip config every project is checked against, before what its manifest, build and settings add. */
 export const KNIP_PRESET: Readonly<Record<string, unknown>> = {
-    // invariant: an export used in its own file is not dead: a test exports what the same file's `afterAll` reads.
-    ignoreExportsUsedInFile: true,
     // outside: setting `entry` replaces knip's default, so its two defaults lead; the command adds the build's entries.
     entry: [
         '{index,cli,main}.{js,mjs,cjs,jsx,ts,tsx,mts,cts}!',

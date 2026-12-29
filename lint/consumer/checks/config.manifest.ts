@@ -7,7 +7,7 @@ import type { CodeKind } from '../../kit/project/project-kind.js';
 import { SETTINGS_FILE } from '../../kit/project/studio-config.js';
 import { configFinding as finding, prefixed } from './config.finding.js';
 
-export const NAMED: Readonly<Record<CodeKind, string>> = {
+const NAMED: Readonly<Record<CodeKind, string>> = {
     api: 'an api',
     cli: 'a cli',
     library: 'a library',

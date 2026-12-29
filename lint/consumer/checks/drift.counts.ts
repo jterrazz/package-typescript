@@ -11,8 +11,8 @@ const LABEL_WIDTH = labelOf(SECTION).length + 2;
 
 type Row = [label: string, value: number | string];
 
-/** The browser-side mutants the last mutation run left unclaimed, at the root and in each member. */
-export type Unmeasured = { members: Record<string, number>; root: number };
+// invariant: Unclaimed browser mutants are tracked separately for the root and each workspace.
+type Unmeasured = { members: Record<string, number>; root: number };
 
 const rowsAligned = (rows: readonly Row[]): string[] => {
     const width = Math.max(LABEL_WIDTH, ...rows.map(([label]) => label.length + 2));

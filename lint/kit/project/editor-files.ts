@@ -5,7 +5,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { verbatimRootsOf } from './byte-for-byte.js';
 import { PACKAGE_ROOT } from './package-root.js';
 
-export type EditorFileScope = 'repository' | 'unit';
+type EditorFileScope = 'repository' | 'unit';
 
 export type EditorFile =
     | { json: unknown; scope: EditorFileScope }

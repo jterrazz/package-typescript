@@ -1,16 +1,18 @@
-description: an export used only in its own file is not unused, with no local knip.json
+description: a local call keeps a helper live but does not justify exporting it
 fixture: ./__fixtures__/knip/same-file-export/
 env: TYPESCRIPT_CHECK_PASSES=knip
 runs:
     - command: check
-      exit: 0
+      exit: 1
       stdout: |4
            START  Running quality checks
 
            RUN  Knip (unused code)
 
-          ✓ Passed ({{duration}})
+          Unused exports (1)
+          cleanup  function  capsule.ts:5:17
+          ✗ Failed with exit code 1 ({{duration}})
 
            END  Finalizing quality checks
 
-          ✓ All checks passed
+          ✗ Some checks failed, first Knip (unused code): Unused exports (1)

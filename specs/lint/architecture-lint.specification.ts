@@ -4,10 +4,12 @@ import { afterAll } from 'vitest';
 
 const REPOSITORY = resolve(import.meta.dirname, '../..');
 
-export const { cleanup, lint } = await specification.lint({
+const { cleanup, lint } = await specification.lint({
     checkers: [
         `node ${REPOSITORY}/dist/checker.js architecture --depcruise ${REPOSITORY}/node_modules/.bin/depcruise`,
     ],
 });
+
+export { lint };
 
 afterAll(cleanup);

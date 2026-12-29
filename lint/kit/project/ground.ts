@@ -63,8 +63,8 @@ export const RETIRED_SHARED_FOLDERS: readonly string[] = Object.freeze(['_shared
 
 export const isGroundFolder = (name: string): boolean => GROUND_FOLDERS.includes(name);
 
-/** The folders a SwiftPM package keeps its test targets in, one folder a target: `tests/` by the house's spelling, `Tests/` by SwiftPM's default layout. */
-export const TEST_TARGET_ROOTS: readonly string[] = Object.freeze(['tests', 'Tests']);
+// outside: SwiftPM uses `Tests/` by default. Studio packages also use `tests/`.
+const TEST_TARGET_ROOTS: readonly string[] = Object.freeze(['tests', 'Tests']);
 
 /** Whether a path, its folders joined by `/` with the ground last, is a ground folder directly in a test target: `tests/<target>/__expected__`. */
 export function isTargetGround(path: string): boolean {

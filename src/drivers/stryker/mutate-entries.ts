@@ -5,8 +5,8 @@ import { reportEdited } from '../../../lint/kit/project/mutation-report.js';
 const ENTRY =
     /^(?<file>[^:]+)(?::(?<fromLine>\d+)(?::(?<fromColumn>\d+))?-(?<toLine>\d+)(?::(?<toColumn>\d+))?)?$/u;
 
-/** A place in a source as Stryker counts a range's ends: its line from 1, its column from 0. */
-export type Point = readonly [line: number, column: number];
+// outside: Stryker numbers lines from one and columns from zero.
+type Point = readonly [line: number, column: number];
 
 /** A `--mutate` entry read: the file it names, and the range it holds there, `undefined` where it names the file whole. */
 export type MutateEntry = {

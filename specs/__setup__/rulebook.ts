@@ -49,7 +49,7 @@ export function profilePath(name: string): string {
     return path;
 }
 
-export const OXFMT_CONFIG = resolve(PROFILE_MODULES, 'oxfmt.config.mjs');
+const OXFMT_CONFIG = resolve(PROFILE_MODULES, 'oxfmt.config.mjs');
 writeFileSync(
     OXFMT_CONFIG,
     `import { oxfmtConfig } from ${JSON.stringify(resolve(REPOSITORY, 'dist/oxfmt.js'))};\n\nexport default await oxfmtConfig(import.meta.url);\n`,
