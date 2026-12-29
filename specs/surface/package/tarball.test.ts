@@ -104,6 +104,25 @@ describe('tarball', () => {
         ).toStrictEqual([]);
     });
 
+    test('the published package never points a loader to a missing source map', () => {
+        // Given - the files installed from npm, including JavaScript and declarations
+        const tree = packedTree();
+        const files = packedFiles(tree);
+        const modules = files.filter((path) => /\.[cm]?[jt]s$/u.test(path));
+
+        // When - a loader follows each source map reference in those modules
+        const references = modules.filter((path) =>
+            /^\/\/# sourceMappingURL=/mu.test(readFileSync(join(tree, path), 'utf8')),
+        );
+
+        // Then - the build keeps its maps for local coverage and ships neither maps nor links
+        const examples = ['dist/oxlint.js', 'dist/command.d.ts'];
+        expect(examples.filter((path) => !modules.includes(path))).toStrictEqual([]);
+        expect(examples.filter((path) => !existsSync(join(ROOT, `${path}.map`)))).toStrictEqual([]);
+        expect(files.filter((path) => path.endsWith('.map'))).toStrictEqual([]);
+        expect(references).toStrictEqual([]);
+    });
+
     test('every entry the tarball publishes reaches consumer fragments alone', async () => {
         // Given - every file the packed exports map names, under every condition Node loads
         const tree = packedTree();

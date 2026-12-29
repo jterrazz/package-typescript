@@ -251,7 +251,7 @@ describe('preset', () => {
         ]);
     });
 
-    test('typescriptPreset — a tool that reads a folder or loads a package by name brings what knip and the Names pass cannot see', () => {
+    test('typescriptPreset — a manifest can supply tool roots but cannot prove a package is loaded', () => {
         // Given - an expo app declaring patch-package, Appium's iOS driver and Astro's checker
         const preset = typescriptPreset(
             { kind: 'mobile', platform: 'expo' },
@@ -260,19 +260,15 @@ describe('preset', () => {
         const { knip, toolRoots } = objectOf(preset.settings);
         const ignored = objectOf(knip).ignoreDependencies;
 
-        // Then - each package's standard after the kind's and the platform's, patches/ beside the platform's roots, and both packages named to knip
+        // Then - patch-package supplies patches/ and no dependency bypasses the Knip pass
         expect([
             preset.origins?.map(({ file }) => file).slice(3),
             Object.keys(objectOf(toolRoots)),
             Object.keys(objectOf(ignored)),
         ]).toStrictEqual([
-            [
-                'src/standard/dependencies/astro-check.ts',
-                'src/standard/dependencies/appium-xcuitest-driver.ts',
-                'src/standard/dependencies/patch-package.ts',
-            ],
+            ['src/standard/dependencies/patch-package.ts'],
             ['bin', 'config', 'prisma', 'android', 'app', 'assets', 'ios', 'patches'],
-            ['@astrojs/check', 'appium-xcuitest-driver'],
+            [],
         ]);
     });
 
@@ -334,12 +330,10 @@ describe('preset', () => {
     });
 
     test.each([
-        ['@astrojs/check', 'astro-check', 'astro'],
         ['@astrojs/react', 'astro-react', 'astro'],
         ['@prisma/client', 'prisma', 'node'],
         ['@react-router/dev', 'react-router-dev', 'react'],
         ['@types/vscode', 'types-vscode', 'node'],
-        ['appium-xcuitest-driver', 'appium-xcuitest-driver', 'node'],
         ['patch-package', 'patch-package', 'node'],
         ['remotion', 'remotion', 'node'],
         ['vite', 'vite', 'react'],

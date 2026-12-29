@@ -5,24 +5,15 @@ import type { PresetChecker } from '../../../lint/kit/project/preset.js';
 import { run } from '../run.js';
 import type { Stream } from '../run.js';
 
-const TYPELESS_WARNING = '--disable-warning=MODULE_TYPELESS_PACKAGE_JSON';
-
 const checkerProgram = (): string => fileURLToPath(import.meta.resolve('#checker'));
 
 export async function checker(
     pass: string,
     args: readonly string[],
     stdout: Stream,
-    {
-        stderr = 'stdout',
-        typeless = false,
-    }: { stderr?: 'stdout' | Stream; typeless?: boolean } = {},
+    { stderr = 'stdout' }: { stderr?: 'stdout' | Stream } = {},
 ): Promise<number> {
-    return await run(
-        process.execPath,
-        [...(typeless ? [TYPELESS_WARNING] : []), checkerProgram(), pass, ...args],
-        { stderr, stdout },
-    );
+    return await run(process.execPath, [checkerProgram(), pass, ...args], { stderr, stdout });
 }
 
 /** Runs the checks a preset brings, its module handed to the checker program. */

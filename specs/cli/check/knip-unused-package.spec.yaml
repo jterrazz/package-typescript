@@ -10,7 +10,7 @@ runs:
            RUN  Knip (unused code)
 
           Unused devDependencies (1)
-          playwright  package.json:8:6
+          playwright  package.json:7:6
           ✗ Failed with exit code 1 ({{duration}})
 
            END  Finalizing quality checks

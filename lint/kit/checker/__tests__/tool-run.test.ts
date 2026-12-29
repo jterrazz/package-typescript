@@ -98,7 +98,41 @@ describe('tool-run', () => {
             ran: true,
             status: 0,
         });
-        expect(existsSync(readFileSync(staging, 'utf8').trim())).toBe(false);
+        const directory = readFileSync(staging, 'utf8').trim();
+        expect(directory).toContain('/typescript-secrets-');
+        expect(existsSync(directory)).toBe(false);
+    });
+
+    test('runGitleaks — an installed but unusable scanner must fail the check', () => {
+        // Given - a real file on the path lacking execution permission
+        const bin = scratch();
+        writeFileSync(join(bin, 'gitleaks'), '#!/bin/sh\nexit 0\n', { mode: 0o644 });
+        vi.stubEnv('PATH', bin);
+        onTestFinished(() => {
+            vi.unstubAllEnvs();
+        });
+
+        // Then - the broken scanner fails with a diagnostic for its operator
+        const scan = runGitleaks(scratch(), []);
+        expect(scan?.status).toBe(1);
+        expect(scan?.output).toContain('gitleaks could not be run');
+        expect(scan?.output).toContain('EACCES');
+        expect(scan?.output).toContain('make gitleaks executable on PATH and run the check again');
+    });
+
+    test('runGitleaks — a staging error refuses the scan before the tool can report success', () => {
+        // Given - a file standing where the checked list expects a folder
+        const root = scratch();
+        const bin = scratch();
+        writeFileSync(join(root, 'src'), 'changed');
+        writeFileSync(join(bin, 'gitleaks'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
+        vi.stubEnv('PATH', bin);
+        onTestFinished(() => {
+            vi.unstubAllEnvs();
+        });
+
+        // Then - the unexpected read error reaches the caller
+        expect(() => runGitleaks(root, ['src/index.ts'])).toThrow(/ENOTDIR/u);
     });
 
     test('runGitleaks — is nothing where gitleaks is not installed', () => {

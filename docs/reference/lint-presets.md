@@ -228,13 +228,15 @@ Several `off` reasons of kind `convention` name this page. Here is what they nam
 
 `typescript check` runs [Knip](https://knip.dev/) with a config it derives and hands over by path; a project keeps no `knip.json`, and the [Config (one file) pass](quality-checks.md#the-config-one-file-pass) refuses one. The derived config is this package's preset, then what the project's manifest and build already say, then the project's `typescript.knip`:
 
-- `@jterrazz/*` packages ignored, and the toolchain's own binaries, which a consumer never declares.
+- Knip checks every declared dependency, including Studio packages. A scoped name, a plugin name, a companion type package, a peer declaration or an executable in a package manifest cannot establish use on its own.
 - Convention paths ignored: `docs/`, and the ground a test stands on, `__fixtures__/`, `__expected__/`, `__seeds__/` and `__requests__/` wherever they sit. These are the four ground folders among the special `__<word>__` folders `@jterrazz/test` reads, the same four the oxlint profiles, the oxfmt preset and the tsconfig presets leave out; every one but the tsconfig presets, which JSON keeps literal, reads them from the roster in `lint/kit/project/ground.ts`. Its `__setup__/` is code, not ground: it is linted, formatted and typechecked like any source. At the root and inside every workspace member, because the convention belongs to the package.
-- Plugin dependencies (`*-plugin-*`, `@scope/*`) ignored, and a declared package's DefinitelyTyped types (`@types/<name>`, `@types/<scope>__<name>`).
+- Use a literal import or `import.meta.resolve` when loading a module by path. Name a command in the npm script that runs it. Presets can identify the declared packages they load dynamically in a standalone project or in a member. An undeclared import still fails the check. At a workspace root, import or resolve those packages explicitly. Knip would apply a root exemption to every member. A `Makefile` accounts for `make` and a `go.mod` for `go`. A package that declares `@jterrazz/typescript` can use `oxfmt` and `oxlint` through the executable shims installed in its `node_modules/.bin`.
+- An Astro project declaring both `astro` and `@astrojs/check` runs its checker through `astro check`. The Studio mobile test preset selects `appium-xcuitest-driver` when it loads Appium for a device session. The same package must declare both Appium and the driver.
+- A package that imports the `config` default value from production `.ts` code under `src/` and ships `config/default.yml` or `config/default.yaml` loads `yaml` indirectly. Both modules must be production dependencies of that package. This detection never applies at a workspace root.
 - Every entry the build compiles is an `entry` (the manifest's targets and the modules named for how they are loaded, [Building](building.md#what-the-manifest-does-not-name)), so knip reads the same entry points the build does; a `*.cli.ts` anywhere is one too, a command run by its path, and so is a cli's `src/*.bin.ts`, which its bin or its compiled build runs, and each command it declares in `typescript.commands`.
-- The editor files and `studio.config.ts` are named as `entry`: the toolchain loads them and nothing imports them. So is every path a package preset loads by name from its own section (`@jterrazz/test`'s component project's `wrap`), which the preset names through its `entries`, so a project declares none of them. knip's own oxlint plugin is off, since the config it would read is derived.
+- Knip reads `studio.config.ts` in the root and every workspace member. The editor files and settings are named as `entry` because the toolchain loads them and nothing imports them. So is every path a package preset loads by name from its own section (`@jterrazz/test`'s component project's `wrap`), which the preset names through its `entries`, so a project declares none of them. Knip also follows the plugins named by Oxlint and reads Vitest workspace files beside the test configuration.
 
-What knip cannot trace is declared under `typescript.knip`, each path or name mapped to the reason it is named:
+For a command that the deployment system runs by path, add that file as an `entry` in `typescript.knip`. Explain which process loads it. Knip will follow its imports and check its dependencies.
 
 ```ts
 // studio.config.ts
@@ -245,9 +247,8 @@ export default defineConfig({
     platform: 'node',
     typescript: {
         knip: {
-            ignoreDependencies: {
-                'some-runtime-plugin':
-                    'loaded by the bundler at runtime, never imported from source',
+            entry: {
+                'scripts/prepare.ts': 'run by the deployment job before starting the API',
             },
         },
     },

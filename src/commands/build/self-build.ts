@@ -19,6 +19,10 @@ if (import.meta.main) {
         process.stderr.write(`${steps}\n`);
         process.exitCode = 1;
     } else {
-        process.exitCode = await builtFrom(steps, root);
+        // invariant: local coverage reads the maps beside the build, while the npm package omits them.
+        process.exitCode = await builtFrom(
+            steps.map((step) => ({ ...step, sourcemap: 'hidden' })),
+            root,
+        );
     }
 }

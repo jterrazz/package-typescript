@@ -22,10 +22,6 @@ const ARRAY_KEYS: ReadonlySet<string> = new Set([
     'project',
 ]);
 
-const VITEST_CONFIGS = ['vitest.config.ts', 'vitest.config.js'];
-
-const VITEST_WORKSPACES = ['vitest.workspace.ts', 'vitest.workspace.js'];
-
 const PLAYWRIGHT_CONFIGS = [
     'web/playwright.config.ts',
     'web/playwright.config.js',
@@ -113,10 +109,6 @@ function conventionIgnores(): string[] {
         if (existsSync(`${prefix}docs`)) {
             ignores.push(`${prefix}docs/**`);
         }
-        // outside: the preset's `entry` names the root's settings file and reaches no member's.
-        if (prefix !== '' && existsSync(`${prefix}studio.config.ts`)) {
-            ignores.push(`${prefix}studio.config.ts`);
-        }
         ignores.push(...groundIgnores(unit, 0));
     }
 
@@ -142,30 +134,12 @@ function manifestHere(): JsonObject {
     }
 }
 
-function dependencyNames(manifest: JsonObject, field: string): string[] {
-    return Object.keys(objectOf(manifest[field]));
-}
-
 function declaredOf(manifest: JsonObject): JsonObject {
     return {
         ...objectOf(manifest.dependencies),
         ...objectOf(manifest.devDependencies),
         ...objectOf(manifest.peerDependencies),
     };
-}
-
-// outside: knip crashes on vitest.workspace.ts, so a vitest dependency gets an explicit config.
-function withVitest(merged: KnipConfig, declared: JsonObject): void {
-    if (declared.vitest !== undefined && merged.vitest === undefined) {
-        const config = [...VITEST_CONFIGS, ...VITEST_WORKSPACES].find((name) => existsSync(name));
-        if (config !== undefined) {
-            merged.vitest = { config: [config] };
-        }
-    }
-    const workspace = VITEST_WORKSPACES.find((name) => existsSync(name));
-    if (workspace !== undefined) {
-        withEntries(merged, 'ignore', [workspace]);
-    }
 }
 
 // outside: global setup/teardown are named as strings in the Playwright config, which knip cannot trace.
@@ -186,71 +160,6 @@ function withPlaywright(merged: KnipConfig, declared: JsonObject): void {
     withEntries(merged, 'entry', entries);
 }
 
-// outside: DefinitelyTyped names `@scope/name`'s types `@types/scope__name`; the compiler reads them, nothing imports them.
-const typedName = (dependency: string): string | undefined =>
-    /^@types\/(?<name>.+)$/u
-        .exec(dependency)
-        ?.groups?.name?.replace(/^(?<scope>[^_]+)__/u, '@$<scope>/');
-
-function derivesFromAnother(
-    dependency: string,
-    names: readonly string[],
-    peers: readonly string[],
-): boolean {
-    const typed = typedName(dependency);
-    if (typed !== undefined && names.includes(typed)) {
-        return true;
-    }
-    const scope = /^@(?<scope>[^/]+)\//u.exec(dependency)?.groups?.scope;
-    if (scope !== undefined && (peers.includes(scope) || names.includes(scope))) {
-        return true;
-    }
-    const parent = /^(?<parent>.+?)-(?:plugin|preset|transformer|loader)-/u.exec(dependency)?.groups
-        ?.parent;
-    if (parent !== undefined && names.includes(parent)) {
-        return true;
-    }
-
-    // outside: an eslint plugin is loaded by a config, never imported.
-    return dependency.startsWith('eslint-plugin-');
-}
-
-// invariant: a binary-only tool in `dependencies` is shipped for consumers to run, never imported.
-function shipsABinary(dependency: string): boolean {
-    try {
-        const { bin } = parsedObject(
-            readFileSync(`node_modules/${dependency}/package.json`, 'utf8'),
-        );
-
-        return typeof bin === 'string'
-            ? bin.length > 0
-            : typeof bin === 'object' && bin !== null && Object.keys(bin).length > 0;
-    } catch {
-        return false;
-    }
-}
-
-function ignoredDependencies(manifest: JsonObject): string[] {
-    const production = dependencyNames(manifest, 'dependencies');
-    const development = dependencyNames(manifest, 'devDependencies');
-    const peers = dependencyNames(manifest, 'peerDependencies');
-    const names = Object.keys(declaredOf(manifest));
-    // invariant: a devDependency that is also a peer is installed only to test against.
-    const ignored = development.filter((dependency) => peers.includes(dependency));
-    for (const dependency of [...production, ...development]) {
-        if (derivesFromAnother(dependency, names, peers)) {
-            ignored.push(dependency);
-        }
-    }
-
-    return [
-        ...ignored,
-        ...production.filter(
-            (dependency) => !ignored.includes(dependency) && shipsABinary(dependency),
-        ),
-    ];
-}
-
 export function mergedKnipConfig({
     entries,
     settings,
@@ -265,9 +174,7 @@ export function mergedKnipConfig({
     const manifest = manifestHere();
     withEntries(merged, 'ignore', [...conventionIgnores(), ...gitIgnored('.')]);
     const declared = declaredOf(manifest);
-    withVitest(merged, declared);
     withPlaywright(merged, declared);
-    withEntries(merged, 'ignoreDependencies', ignoredDependencies(manifest));
 
     return merged;
 }

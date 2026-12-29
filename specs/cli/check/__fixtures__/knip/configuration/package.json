@@ -1,0 +1,9 @@
+{
+    "name": "fixture-configuration",
+    "type": "module",
+    "private": true,
+    "dependencies": {
+        "config": "5",
+        "yaml": "2"
+    }
+}

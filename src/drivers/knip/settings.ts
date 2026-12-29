@@ -2,6 +2,8 @@ import { join } from 'node:path';
 
 import { isFileOnDisk } from '../../../lint/kit/project/fs-cache.js';
 import { objectOf } from '../../../lint/kit/project/json.js';
+import { declaredDependencies } from '../../../lint/kit/project/manifest.js';
+import { isExecutable } from '../../../lint/kit/project/package-root.js';
 
 export type KnipSettings = {
     entry: readonly string[];
@@ -27,20 +29,23 @@ export function knipSettingsOf(section: unknown): KnipSettings {
     };
 }
 
-/** The packages the presets load by name for a unit, ignored as unused beside the ones its settings name. */
-export function withLoadedPackages(
-    settings: KnipSettings,
-    packages: readonly string[],
-): KnipSettings {
-    return {
-        ...settings,
-        ignoreDependencies: [...new Set([...settings.ignoreDependencies, ...packages])],
-    };
-}
+/** Recognise the build commands of this unit and the actual shims its toolchain installed. */
+export function withProjectTools(unit: string, settings: KnipSettings): KnipSettings {
+    const binaries = new Set(settings.ignoreBinaries);
+    if (isFileOnDisk(join(unit, 'go.mod'))) {
+        binaries.add('go');
+    }
+    if (isFileOnDisk(join(unit, 'Makefile'))) {
+        binaries.add('make');
+    }
+    if (declaredDependencies(unit).has('@jterrazz/typescript')) {
+        for (const name of ['oxfmt', 'oxlint']) {
+            const path = join(unit, 'node_modules/.bin', name);
+            if (isFileOnDisk(path) && isExecutable(path)) {
+                binaries.add(name);
+            }
+        }
+    }
 
-/** A unit holding a `go.mod` shells out to `go`, which no manifest lists: knip reads the binary as unlisted unless told. */
-export function withGoToolchain(unit: string, settings: KnipSettings): KnipSettings {
-    return isFileOnDisk(join(unit, 'go.mod'))
-        ? { ...settings, ignoreBinaries: [...new Set([...settings.ignoreBinaries, 'go'])] }
-        : settings;
+    return { ...settings, ignoreBinaries: [...binaries] };
 }

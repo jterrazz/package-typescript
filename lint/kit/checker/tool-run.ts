@@ -1,11 +1,12 @@
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, lstatSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { copyFileSync, lstatSync, mkdirSync, mkdtempDisposableSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 import { refusal } from '../catalogue/lesson.js';
+import { objectOf } from '../project/json.js';
 
-export type ToolRun = { output: string; ran: boolean; status: number };
+export type ToolRun = { missing?: boolean; output: string; ran: boolean; status: number };
 
 export function runTool(
     name: string,
@@ -17,13 +18,21 @@ export function runTool(
     const run = spawnSync(binary, args, { cwd: root, encoding: 'utf8' });
     if (run.error !== undefined) {
         const line = refusal({
-            fix: `run 'npm install' so the ${name} @jterrazz/typescript pins is installed beside it, then run again`,
+            fix:
+                name === 'gitleaks'
+                    ? 'make gitleaks executable on PATH and run the check again'
+                    : `run 'npm install' so the ${name} @jterrazz/typescript pins is installed beside it, then run again`,
             found: `${name} could not be run: ${run.error.message}`,
             read: 'docs/reference/quality-checks.md#the-passes',
             why: `the pass hands the tree to ${name}, and a tool that never ran judged nothing`,
         });
 
-        return { output: `${line}\n`, ran: false, status: 1 };
+        return {
+            missing: objectOf(run.error).code === 'ENOENT',
+            output: `${line}\n`,
+            ran: false,
+            status: 1,
+        };
     }
 
     return {
@@ -41,43 +50,26 @@ export function toolOutput(binary: string, args: readonly string[], root: string
 }
 
 // outside: gitleaks reads a directory, so the judged files are copied into one, each at the project's own path.
-function stageFiles(root: string, files: readonly string[]): string {
-    // Stryker disable next-line StringLiteral: the prefix only names the scratch folder
-    const staged = mkdtempSync(join(tmpdir(), 'typescript-secrets-'));
+function stageFiles(root: string, files: readonly string[], staged: string): void {
     for (const path of files) {
         const source = join(root, path);
-        try {
-            if (!lstatSync(source).isFile()) {
-                continue;
-            }
-            mkdirSync(dirname(join(staged, path)), { recursive: true });
-            copyFileSync(source, join(staged, path));
-        } catch {
-            // invariant: a file gone from the disk has nothing left to leak.
+        if (lstatSync(source, { throwIfNoEntry: false })?.isFile() !== true) {
+            continue;
         }
+        mkdirSync(dirname(join(staged, path)), { recursive: true });
+        copyFileSync(source, join(staged, path));
     }
-
-    return staged;
 }
 
 export function runGitleaks(root: string, files: readonly string[]): null | ToolRun {
-    // Stryker disable next-line ArrayDeclaration,StringLiteral,ObjectLiteral: the probe only asks whether the binary starts; its argument and its stdio change nothing it reads
-    const probe = spawnSync('gitleaks', ['version'], { stdio: 'ignore' });
-    if (probe.error !== undefined) {
-        return null;
-    }
+    using staged = mkdtempDisposableSync(join(tmpdir(), 'typescript-secrets-'));
+    stageFiles(root, files, staged.path);
+    const scan = runTool(
+        'gitleaks',
+        'gitleaks',
+        ['dir', '.', '--no-banner', '--redact', '--exit-code', '1'],
+        staged.path,
+    );
 
-    const staged = stageFiles(root, files);
-    try {
-        return runTool(
-            // Stryker disable next-line StringLiteral: the name only words the refusal of a binary that failed to start after its probe started it
-            'gitleaks',
-            'gitleaks',
-            ['dir', '.', '--no-banner', '--redact', '--exit-code', '1'],
-            staged,
-        );
-    } finally {
-        // Stryker disable next-line BooleanLiteral: the folder was made above and is still there, which `force` only forgives the absence of
-        rmSync(staged, { force: true, recursive: true });
-    }
+    return scan.missing === true ? null : scan;
 }

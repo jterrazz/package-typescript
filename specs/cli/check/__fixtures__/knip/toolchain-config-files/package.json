@@ -1,8 +1,5 @@
 {
   "name": "fixture-toolchain-config-files",
   "version": "1.0.0",
-  "type": "module",
-  "devDependencies": {
-    "@jterrazz/typescript": "^9.1.0"
-  }
+  "type": "module"
 }

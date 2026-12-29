@@ -1,0 +1,13 @@
+{
+    "name": "fixture-config-sibling",
+    "type": "module",
+    "private": true,
+    "dependencies": {
+        "yaml": "2",
+        "astro": "6"
+    },
+    "devDependencies": {
+        "@astrojs/check": "1",
+        "local-engine": "1"
+    }
+}
