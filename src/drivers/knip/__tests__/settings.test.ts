@@ -16,7 +16,7 @@ function project(): string {
 }
 
 describe('settings', () => {
-    test('only the build files at the root of a unit account for its external build commands', () => {
+    test('a module accounts for Go only when its own script calls it', () => {
         // Given - a plain package, a Makefile, a Go module and both files beside an existing setting
         const units = [project(), project(), project(), project()] as const;
         const settings = knipSettingsOf({ knip: { ignoreBinaries: { local: 'a host tool' } } });
@@ -27,13 +27,20 @@ describe('settings', () => {
             writeFileSync(join(unit, 'go.mod'), 'module example\n');
         }
 
-        // Then - no command is exempt by name, and each project keeps its own tools
+        for (const unit of [units[1], units[3]]) {
+            writeFileSync(
+                join(unit, 'package.json'),
+                JSON.stringify({ scripts: { build: 'make check && go test ./...' } }),
+            );
+        }
+
+        // Then - Knip already recognises make, and a module without a Go command gives no extra permission
         expect(KNIP_PRESET.ignoreBinaries).toBeUndefined();
         expect(units.map((unit) => withProjectTools(unit, settings).ignoreBinaries)).toStrictEqual([
             ['local'],
-            ['local', 'make'],
+            ['local'],
+            ['local'],
             ['local', 'go'],
-            ['local', 'go', 'make'],
         ]);
     });
 
@@ -46,12 +53,19 @@ describe('settings', () => {
         const lint = join(bin, 'oxlint');
         const format = join(bin, 'oxfmt');
         writeFileSync(lint, '#!/bin/sh\n', { mode: 0o755 });
+        const scripts = { format: 'node generate.js&&oxfmt src', lint: 'oxlint --deny-warnings' };
+        writeFileSync(join(unit, 'package.json'), JSON.stringify({ scripts }));
         const orphan = installed();
 
         // When - the scripts become available one at a time
         writeFileSync(
             join(unit, 'package.json'),
             JSON.stringify({ devDependencies: { '@jterrazz/typescript': '13' } }),
+        );
+        const dormant = installed();
+        writeFileSync(
+            join(unit, 'package.json'),
+            JSON.stringify({ devDependencies: { '@jterrazz/typescript': '13' }, scripts }),
         );
         const partial = installed();
         mkdirSync(format);
@@ -62,12 +76,22 @@ describe('settings', () => {
         chmodSync(format, 0o755);
 
         // Then - only commands npm can run are accounted for
-        expect([orphan, partial, directory, inert, installed()]).toStrictEqual([
+        const active = installed();
+        writeFileSync(
+            join(unit, 'package.json'),
+            JSON.stringify({
+                devDependencies: { '@jterrazz/typescript': '13' },
+                scripts: { build: 'oxfmt-wrapper | run-oxlint' },
+            }),
+        );
+        expect([orphan, dormant, partial, directory, inert, active, installed()]).toStrictEqual([
+            [],
             [],
             ['oxlint'],
             ['oxlint'],
             ['oxlint'],
             ['oxfmt', 'oxlint'],
+            [],
         ]);
     });
 });
