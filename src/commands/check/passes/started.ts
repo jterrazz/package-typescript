@@ -105,6 +105,8 @@ export async function started(check: Check, config: TimedLaunch | undefined): Pr
     const secrets = timedLaunch(secretsPass(check));
     const astro = timedLaunch(astroPass(check));
     const architecture = timedLaunches(architecturePasses(check));
+    // hazard: attw --pack can run npm's prepare script and replace dist while Knip resolves package imports.
+    await Promise.allSettled([knip?.status]);
     const publish = timedLaunches(publishPasses(check));
     // Stryker disable next-line ObjectLiteral: the formatter waiting for no writer lays its text down after theirs in every run a spec can stage, an order between processes that is no value to read
     const writing = writersOf({
