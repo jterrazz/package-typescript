@@ -3,7 +3,6 @@ import {
     commentsPass,
     gitignorePass,
     namesPass,
-    publishPasses,
     secretsPass,
     suppressionsPass,
 } from './checker-passes.js';
@@ -32,7 +31,6 @@ export type Started = {
     knip: TimedLaunch | undefined;
     lint: Timed;
     names: TimedLaunch | undefined;
-    publish: TimedLaunch[];
     secrets: TimedLaunch | undefined;
     suppressions: TimedLaunch | undefined;
     typescript: TimedLaunch | undefined;
@@ -105,7 +103,6 @@ export async function started(check: Check, config: TimedLaunch | undefined): Pr
     const secrets = timedLaunch(secretsPass(check));
     const astro = timedLaunch(astroPass(check));
     const architecture = timedLaunches(architecturePasses(check));
-    const publish = timedLaunches(publishPasses(check));
     // Stryker disable next-line ObjectLiteral: the formatter waiting for no writer lays its text down after theirs in every run a spec can stage, an order between processes that is no value to read
     const writing = writersOf({
         architecture,
@@ -128,7 +125,6 @@ export async function started(check: Check, config: TimedLaunch | undefined): Pr
         knip,
         lint,
         names,
-        publish,
         secrets,
         suppressions,
         typescript,
