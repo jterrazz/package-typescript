@@ -1,1 +1,1 @@
-export { version } from 'astro';
+export { build } from 'astro';
