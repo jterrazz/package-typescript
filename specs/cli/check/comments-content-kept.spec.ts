@@ -23,7 +23,7 @@ describe('comments-content-kept', () => {
         ]).toStrictEqual([
             '# signed header\ntitle: An article\n',
             '/* signed design note */\nbody {\n    margin: 0;\n}\n',
-            '#!/bin/sh\n# written by the release script\necho done\n',
+            '#!/bin/sh\n# written by the release script\necho "done"\n',
         ]);
     });
 });
