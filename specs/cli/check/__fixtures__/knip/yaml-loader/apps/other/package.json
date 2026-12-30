@@ -4,7 +4,7 @@
     "private": true,
     "dependencies": {
         "yaml": "2",
-        "astro": "6"
+        "astro": "7.5.5"
     },
     "devDependencies": {
         "@astrojs/check": "1",
