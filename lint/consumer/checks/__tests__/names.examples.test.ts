@@ -8,6 +8,14 @@ const roots = (path: string) =>
     exampleRootsOf([''], [{ resolved: { presets: [{ productExamples: [path] }] } }]);
 
 describe('names.examples', () => {
+    test('a boolean opens src in its own workspace member', () => {
+        // Given - a product that requests the default source root
+        const options = { resolved: { presets: [{ productExamples: true }] } };
+
+        // Then - only that member gets the convention
+        expect(exampleRootsOf(['apps/web/'], [options])).toStrictEqual(['apps/web/src']);
+    });
+
     test('product examples open only the two source folders in the opting unit', () => {
         // Given - a product and a sibling with no examples
         const units = ['', 'packages/a/'];
