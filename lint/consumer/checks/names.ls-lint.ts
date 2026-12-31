@@ -115,11 +115,13 @@ function toolRootRules(toolRoots: MemberToolRoots): Record<string, Rules> {
 }
 
 export function lsLintConfig({
+    exampleRoots = [],
     ignorePatterns,
     toolRoots = {},
     trees,
     units,
 }: {
+    exampleRoots?: readonly string[];
     ignorePatterns: readonly string[];
     toolRoots?: MemberToolRoots;
     trees: LintTrees;
@@ -139,6 +141,11 @@ export function lsLintConfig({
         );
     }
     Object.assign(ls, toolRootRules(toolRoots));
+    for (const root of exampleRoots) {
+        ls[root] = {
+            '.dir': `regex:${directoryOf([...CODE_SPECIAL_FOLDERS, '__design__', '__fixtures__'])}`,
+        };
+    }
 
     return `${JSON.stringify({ ignore: ignoredOf(ignorePatterns), ls }, null, 2)}\n`;
 }

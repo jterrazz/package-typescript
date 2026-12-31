@@ -10,6 +10,7 @@ import { memberOwning, workspaceMembers } from '../../kit/project/workspace-memb
 import { declaredCommandsOf } from './names.commands.js';
 import { declaredNamesFindings, declaredNamesRules } from './names.declared.js';
 import { entryGrammarOf } from './names.entries.js';
+import { exampleRootsOf } from './names.examples.js';
 import { namesFinding } from './names.lessons.js';
 import { LINT_ROOT, lintFoldersOf, lintTreeOf, TOPS } from './names.lint-tree.js';
 import type { LintTree } from './names.lint-tree.js';
@@ -218,15 +219,15 @@ async function lintTreesOf(context: Context, units: readonly string[]): Promise<
 async function memberToolRootsOf(
     context: Context,
     units: readonly string[],
-): Promise<MemberToolRoots> {
-    const toolRootsOf = async (prefix: string): Promise<readonly [string, string[]]> => {
-        const { universal } = settingsOf(await context.config(join(context.root, prefix)));
-
-        return [prefix, Object.keys(universal.toolRoots)];
-    };
-    const roots = await Promise.all(units.map(async (prefix) => await toolRootsOf(prefix)));
-
-    return Object.fromEntries(roots);
+): Promise<{ exampleRoots: string[]; toolRoots: MemberToolRoots }> {
+    const configs = await Promise.all(
+        units.map(async (unit) => await context.config(join(context.root, unit))),
+    );
+    const roots = configs.map(
+        (config, index) =>
+            [units[index] ?? '', Object.keys(settingsOf(config).universal.toolRoots)] as const,
+    );
+    return { exampleRoots: exampleRootsOf(units, configs), toolRoots: Object.fromEntries(roots) };
 }
 
 async function laidOut(
@@ -236,10 +237,10 @@ async function laidOut(
 ): Promise<{ findings: Finding[]; problems: string[] }> {
     const units = ['', ...workspaceMembers(context.root).map((member) => `${member}/`)];
     const trees = await lintTreesOf(context, units);
-    const toolRoots = await memberToolRootsOf(context, units);
+    const { exampleRoots, toolRoots } = await memberToolRootsOf(context, units);
     const { failures, problem } = runLsLint(
         context.value('--ls-lint', 'ls-lint'),
-        lsLintConfig({ ignorePatterns: verbatim, toolRoots, trees, units }),
+        lsLintConfig({ exampleRoots, ignorePatterns: verbatim, toolRoots, trees, units }),
         swept,
     );
     const declared = declaredNamesRules(await context.config());

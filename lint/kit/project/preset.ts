@@ -27,6 +27,7 @@ export const isChapterAnchor = (value: unknown): value is ChapterAnchor =>
 export type PresetChecker = { label: string; module: string };
 
 export type Preset = {
+    productExamples?: boolean | readonly string[];
     baseline?: readonly string[];
     checker?: PresetChecker;
     /** What it derives for its section from a unit's tree, which `typescript doctor` prints beside what the files declare. */
