@@ -94,6 +94,14 @@
         "audience": "consumer",
         "by": "throw",
         "channel": "runtime",
+        "id": "invalid-product-example-root",
+        "message": "invalid product example root",
+        "module": "lint/consumer/checks/names.examples.ts"
+    },
+    {
+        "audience": "consumer",
+        "by": "throw",
+        "channel": "runtime",
         "id": "mutant-checker-uncompiled",
         "message": "const found = uncompiledFound(headline(project, first));",
         "module": "src/drivers/tsc/mutant-checker.ts"

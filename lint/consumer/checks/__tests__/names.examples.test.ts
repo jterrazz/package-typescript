@@ -4,6 +4,9 @@ import { exampleRootsOf } from '../names.examples.js';
 import { lsLintConfig, runLsLint } from '../names.ls-lint.js';
 import { LS_LINT, treesOf } from './names.ls-lint.fixtures.js';
 
+const roots = (path: string) =>
+    exampleRootsOf([''], [{ resolved: { presets: [{ productExamples: [path] }] } }]);
+
 describe('names.examples', () => {
     test('product examples open only the two source folders in the opting unit', () => {
         // Given - a product and a sibling with no examples
@@ -30,5 +33,14 @@ describe('names.examples', () => {
             'packages/a/specs/__design__',
             'src/item/__design__',
         ]);
+    });
+
+    test('a declaration cannot open a specification tree or escape the unit', () => {
+        // Given - a product that tries to open a non-source directory in the root unit
+        // Then - each refusal names the invalid root
+        expect(() => roots('specs/src')).toThrow('invalid product example root: specs/src');
+        expect(() => roots('../src')).toThrow('invalid product example root: ../src');
+        expect(() => roots('web')).toThrow('invalid product example root: web');
+        expect(() => roots('/src')).toThrow('invalid product example root: /src');
     });
 });
